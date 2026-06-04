@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 6: SDG 15: Life on Land — BirdCLEF 2026</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --primary: #15803d;
+      --primary-light: #dcfce7;
+      --secondary: #0d9488;
+      --secondary-light: #ccfbf1;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --text: #334155;
+      --text-main: #0f172a;
+      --card-bg: #f8fafc;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; line-height: 1.6; overflow-x: hidden; }
+    .container { max-width: 1450px; margin: 0 auto; padding: 2rem; }
+
+    /* Layout */
+    .report-layout { display: grid; grid-template-columns: 280px 1fr; gap: 3rem; }
+    .report-sidebar { position: sticky; top: 2rem; height: fit-content; }
+    .sidebar-title { font-family: 'DM Mono'; font-size: 0.75rem; color: var(--primary); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px; border-left: 3px solid var(--primary); padding-left: 10px; }
+    .sidebar-link { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; padding: 0.8rem 1rem; border-radius: 8px; transition: 0.3s; font-size: 0.9rem; opacity: 0.8; }
+    .sidebar-link:hover, .sidebar-link.active { background: var(--primary-light); opacity: 1; color: var(--primary); font-weight: 600; }
+
+    /* Content Area */
+    .report-content { display: flex; flex-direction: column; gap: 4rem; }
+    .content-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 24px; padding: 3.5rem; box-shadow: var(--shadow); }
+    .section-header { font-family: 'DM Mono'; font-size: 0.85rem; color: var(--primary); text-transform: uppercase; letter-spacing: 3px; margin-bottom: 2rem; border-left: 4px solid var(--primary); padding-left: 15px; font-weight: 700; }
+    
+    h2.gradient-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 3rem;
+      line-height: 1.2;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2rem;
+    }
+
+    .sdg-hero {
+      background: linear-gradient(135deg, #2e7d32 0%, #15803d 100%);
+      color: #ffffff;
+      padding: 4rem;
+      border-radius: 24px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    
+    .sdg-hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 6px 16px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      text-transform: uppercase;
+    }
+
+    .sdg-hero-title {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      letter-spacing: -1px;
+    }
+
+    .sdg-hero-subtitle {
+      font-size: 1.4rem;
+      opacity: 0.95;
+      font-weight: 400;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.5px;
+    }
+
+    .sdg-hero-tagline {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--primary-light);
+      letter-spacing: 1px;
+      display: block;
+      margin-top: 1rem;
+    }
+
+    /* Grid layouts */
+    .sdg-overview-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 3.5rem;
+      align-items: center;
+    }
+
+    .sdg-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem;
+    }
+
+    .sdg-feature-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .sdg-feature-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .sdg-feature-card.problem-card:hover {
+      border-color: var(--accent);
+    }
+
+    .sdg-feature-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.2rem;
+      font-family: 'Outfit';
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .sdg-feature-header.text-accent {
+      color: var(--accent);
+    }
+
+    .sdg-feature-header i {
+      font-size: 1.4rem;
+    }
+
+    .sdg-feature-desc {
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.6;
+      text-align: justify;
+    }
+
+    .sdg-text-p {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .insight-tag {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      padding: 1.5rem 2rem;
+      border-radius: 0 12px 12px 0;
+      margin-top: 1.5rem;
+      font-size: 0.95rem;
+      color: #166534;
+      line-height: 1.5;
+    }
+    .insight-tag strong { color: var(--primary); font-weight: 700; }
+
+    @media (max-width: 1000px) {
+      .report-layout { grid-template-columns: 1fr; }
+      .sdg-overview-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .sdg-card-grid { grid-template-columns: 1fr; }
+      .report-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <div class="report-layout">
+      
+      <!-- Navigation Sidebar -->
+      <nav class="report-sidebar">
+        <div class="sidebar-title">Research Navigation</div>
+        <a href="index.html" class="sidebar-link"><i class="fa-solid fa-compass-drafting"></i> 1. Core Foundations</a>
+        <a href="chapter2.html" class="sidebar-link"><i class="fa-solid fa-microscope"></i> 2. Dataset & Features</a>
+        <a href="chapter3.html" class="sidebar-link"><i class="fa-solid fa-wave-square"></i> 3. Acoustic Embeddings</a>
+        <a href="chapter4.html" class="sidebar-link"><i class="fa-solid fa-sliders"></i> 4. Preprocessing & EDA</a>
+        <a href="chapter5.html" class="sidebar-link"><i class="fa-solid fa-network-wired"></i> 5. ML Architecture</a>
+        <a href="chapter6.html" class="sidebar-link active"><i class="fa-solid fa-leaf"></i> 6. SDG & Assessment</a>
+        <a href="approach.html" class="sidebar-link"><i class="fa-solid fa-chart-line"></i> 7. Approach History</a>
+        <a href="learnings.html" class="sidebar-link"><i class="fa-solid fa-lightbulb"></i> 8. Key Learnings</a>
+        <a href="team.html" class="sidebar-link"><i class="fa-solid fa-users"></i> Research Team</a>
+      </nav>
+
+      <!-- Content Section -->
+      <section class="report-content">
+
+        <!-- HERO PANEL -->
+        <article class="sdg-hero">
+          <span class="sdg-hero-badge">🌳 United Nations Goal</span>
+          <h1 class="sdg-hero-title">SDG 15: Life on Land</h1>
+          <p class="sdg-hero-subtitle">Protecting Biodiversity Through Acoustic Intelligence</p>
+          <span class="sdg-hero-tagline">A Student Project. A Conservation Mission.</span>
+        </article>
+
+        <!-- MISSION OVERVIEW & LOGO -->
+        <article class="content-panel">
+          <div class="section-header">Project Mission & SDG 15</div>
+          <div class="sdg-overview-grid">
+            <div style="text-align: center;">
+              <img src="sdg15_life_on_land_symbol.png" alt="SDG 15 Life on Land Logo" style="width: 100%; max-width: 250px; border-radius: 16px; box-shadow: var(--shadow-lg); border: 4px solid #4C9F38;">
+            </div>
+            <div>
+              <h3 style="font-family:'Outfit'; font-size:1.5rem; font-weight:700; color:var(--text-main); margin-bottom:1rem;">The Mission</h3>
+              <p class="sdg-text-p" style="text-align:justify; margin-bottom:1.2rem;">
+                <strong>Sustainable Development Goal 15: Life on Land</strong> aims to protect, restore, and promote sustainable use of terrestrial ecosystems, halt biodiversity loss, and prevent the extinction of threatened species.
+              </p>
+              <p class="sdg-text-p" style="text-align:justify;">
+                Our project directly targets this goal by utilizing automated <strong>bioacoustic machine learning</strong> to monitor bird species in the Brazilian Pantanal—the world's largest tropical wetland.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- PROBLEM STATEMENT VS SDG ALIGNMENT -->
+        <article class="content-panel">
+          <div class="section-header">Problem Statement & SDG Alignment</div>
+          <div class="sdg-card-grid">
+            
+            <!-- Card 1: Problem -->
+            <div class="sdg-feature-card problem-card">
+              <div class="sdg-feature-header text-accent">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>The Bioacoustic Problem</span>
+              </div>
+              <p class="sdg-feature-desc">
+                Ecosystems are changing rapidly due to climate shifts and human encroachment, making conservation critical. While Passive Acoustic Monitoring (PAM) hardware captures continuous environmental soundscapes, manually auditing thousands of hours of audio is slow, expensive, and logistically impossible.
+              </p>
+            </div>
+
+            <!-- Card 2: SDG Resolution -->
+            <div class="sdg-feature-card">
+              <div class="sdg-feature-header">
+                <i class="fa-solid fa-square-poll-vertical"></i>
+                <span>Our SDG 15 Resolution</span>
+              </div>
+              <p class="sdg-feature-desc">
+                Our machine learning pipeline automates species identification from raw environmental soundscapes. By transforming complex, overlapping sounds into precise taxonomic occurrence data, we enable conservationists to map species distributions, track habitat health, and take data-driven actions to halt biodiversity loss.
+              </p>
+            </div>
+
+          </div>
+
+          <div class="insight-tag">
+            <strong>Operational Impact:</strong> By optimizing feature extraction (Perch v2 backbone) and compression models to run under strict CPU runtime ceilings, our solution is designed to operate on edge devices in remote, off-grid conservation reserves, bringing automated intelligence directly to the field.
+          </div>
+        </article>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Navigation Active State Script -->
+  <script>
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    const links = document.querySelectorAll('.sidebar-link');
+    links.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === currentPage) {
+        link.classList.add('active');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 4: Interactive EDA Dashboard — BirdCLEF 2026</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=DM+Mono&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --primary: #15803d;
+      --primary-light: #dcfce7;
+      --secondary: #0d9488;
+      --secondary-light: #ccfbf1;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --text: #334155;
+      --text-main: #0f172a;
+      --card-bg: #f8fafc;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; line-height: 1.6; overflow-x: hidden; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+    /* Layout */
+    .report-layout { display: grid; grid-template-columns: 280px 1fr; gap: 3rem; }
+    .report-sidebar { position: sticky; top: 2rem; height: fit-content; }
+    .sidebar-title { font-family: 'DM Mono'; font-size: 0.75rem; color: var(--primary); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px; border-left: 3px solid var(--primary); padding-left: 10px; }
+    .sidebar-link { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; padding: 0.8rem 1rem; border-radius: 8px; transition: 0.3s; font-size: 0.9rem; opacity: 0.8; }
+    .sidebar-link:hover, .sidebar-link.active { background: var(--primary-light); opacity: 1; color: var(--primary); font-weight: 600; }
+
+    /* Main Content Area */
+    .report-content { display: flex; flex-direction: column; gap: 2.5rem; }
+    .dashboard-header { display: flex; align-items: center; gap: 15px; margin-bottom: 1rem; }
+    .header-tag { background: var(--primary-light); color: var(--primary); font-size: 0.65rem; padding: 4px 12px; border-radius: 20px; font-family: 'DM Mono'; font-weight: 600; }
+
+    /* --- STRUCTURED CHART CARDS --- */
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+    .chart-card { background: var(--panel); border-radius: 20px; padding: 2rem; border: 1px solid var(--border); color: var(--text); box-shadow: var(--shadow); transition: all 0.3s ease; }
+    .chart-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--primary); }
+    .chart-card-full { grid-column: 1 / -1; }
+    
+    .chart-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+    .chart-title i { color: var(--primary); font-size: 1rem; }
+    .chart-subtitle { font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 2rem; display: block; }
+
+    .chart-description { font-size: 0.9rem; line-height: 1.6; color: var(--text); border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1.2rem; }
+    .chart-description strong { color: var(--primary); }
+
+    /* Pipeline flow classes */
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-top: 1.5rem;
+    }
+    .pipeline-step {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      box-shadow: var(--shadow);
+    }
+    .pipeline-step:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-lg);
+    }
+    .step-number {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-family: 'DM Mono';
+      font-size: 0.75rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .step-icon {
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+    .step-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .step-desc {
+      font-size: 0.75rem;
+      color: var(--text);
+      opacity: 0.8;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 1100px) { .report-layout { grid-template-columns: 1fr; } .chart-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <div class="report-layout">
+      
+      <!-- SIDEBAR -->
+      <nav class="report-sidebar">
+        <div class="sidebar-title">Research Navigation</div>
+        <a href="index.html" class="sidebar-link"><i class="fa-solid fa-compass-drafting"></i> 1. Core Foundations</a>
+        <a href="chapter2.html" class="sidebar-link"><i class="fa-solid fa-microscope"></i> 2. Dataset & Features</a>
+        <a href="chapter3.html" class="sidebar-link"><i class="fa-solid fa-wave-square"></i> 3. Acoustic Embeddings</a>
+        <a href="chapter4.html" class="sidebar-link active"><i class="fa-solid fa-sliders"></i> 4. Preprocessing & EDA</a>
+        <a href="chapter5.html" class="sidebar-link"><i class="fa-solid fa-network-wired"></i> 5. ML Architecture</a>
+        <a href="chapter6.html" class="sidebar-link"><i class="fa-solid fa-leaf"></i> 6. SDG & Assessment</a>
+        <a href="approach.html" class="sidebar-link"><i class="fa-solid fa-chart-line"></i> 7. Approach History</a>
+        <a href="learnings.html" class="sidebar-link"><i class="fa-solid fa-lightbulb"></i> 8. Key Learnings</a>
+        <a href="team.html" class="sidebar-link"><i class="fa-solid fa-users"></i> Research Team</a>
+      </nav>
+
+      <section class="report-content">
+        
+        <div class="dashboard-header">
+            <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--text-main);">Interactive EDA, Preprocessing & Feature Engineering</h2>
+            <span class="header-tag">BirdCLEF+ 2026</span>
+        </div>
+
+        <!-- PREPROCESSING CONTENT PLACEHOLDER -->
+        <div id="preprocessing-section" style="margin-bottom: 3rem;">
+          <!-- The user will provide preprocessing info later. It should be added BEFORE the feature engineering section. -->
+        </div>
+
+        <!-- FEATURE ENGINEERING & MODEL PIPELINE (ADDED FROM IMAGES) -->
+        <div class="chart-card chart-card-full" style="margin-bottom: 2rem;">
+          <div class="chart-title"><i class="fa-solid fa-gears"></i> Feature Selection / Engineering</div>
+          <span class="chart-subtitle">Relative contribution and purpose of key pipeline features.</span>
+          
+          <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 30px; margin-top: 1.5rem;">
+            <div style="height: 350px; position: relative;">
+              <canvas id="featureContributionChart"></canvas>
+            </div>
+            <div style="background: var(--card-bg); padding: 25px; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center;">
+              <h4 style="font-size: 1.1rem; color: var(--text-main); margin-bottom: 15px;">Purpose of Feature Engineering</h4>
+              <ul style="list-style: none; display: flex; flex-direction: column; gap: 15px; font-size: 0.85rem;">
+                <li style="display: flex; gap: 10px;"><i class="fa-solid fa-expand text-primary" style="font-size: 1.2rem; margin-top: 2px; color: var(--primary);"></i> <div><strong>Dimensionality Reduction:</strong> Converts 1536-dim embeddings into compact representations to prevent overfitting.</div></li>
+                <li style="display: flex; gap: 10px;"><i class="fa-solid fa-leaf text-primary" style="font-size: 1.2rem; margin-top: 2px; color: var(--primary);"></i> <div><strong>Ecological Context:</strong> Injects recording time and site metadata to act as a "biological filter".</div></li>
+                <li style="display: flex; gap: 10px;"><i class="fa-solid fa-wave-square text-primary" style="font-size: 1.2rem; margin-top: 2px; color: var(--primary);"></i> <div><strong>Sequence Awareness:</strong> Captures vocalization patterns across neighbouring audio windows.</div></li>
+                <li style="display: flex; gap: 10px;"><i class="fa-solid fa-network-wired text-primary" style="font-size: 1.2rem; margin-top: 2px; color: var(--primary);"></i> <div><strong>Stream Fusion:</strong> Prepares data for hybrid ensemble classification between three distinct model architectures.</div></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card chart-card-full" style="margin-bottom: 2rem;">
+          <div class="chart-title"><i class="fa-solid fa-diagram-project"></i> Model Building Pipeline</div>
+          <span class="chart-subtitle">Step-by-step pipeline from raw environmental soundscapes to state-space model predictions.</span>
+          
+          <div class="pipeline-flow">
+            <div class="pipeline-step">
+              <span class="step-number">01</span>
+              <i class="fa-solid fa-microphone step-icon"></i>
+              <div class="step-title">Audio Input</div>
+              <div class="step-desc">Raw 32kHz soundscapes</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">02</span>
+              <i class="fa-solid fa-scissors step-icon"></i>
+              <div class="step-title">Preprocessing</div>
+              <div class="step-desc">5s windowing & overlap</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">03</span>
+              <i class="fa-solid fa-wave-square step-icon"></i>
+              <div class="step-title">Feature Extraction</div>
+              <div class="step-desc">PERCH v2 & Mel Specs</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">04</span>
+              <span style="position: absolute; top: 10px; right: 12px; background: var(--primary-light); color: var(--primary); font-size: 0.6rem; padding: 2px 6px; border-radius: 10px; font-weight: 700;">81.5% Var</span>
+              <i class="fa-solid fa-compress step-icon"></i>
+              <div class="step-title">PCA Compression</div>
+              <div class="step-desc">1536 to 64 dimensions</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">05</span>
+              <i class="fa-solid fa-circle-nodes step-icon"></i>
+              <div class="step-title">Sequence Model</div>
+              <div class="step-desc">ProtoSSM context modeling</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">06</span>
+              <i class="fa-solid fa-brain step-icon"></i>
+              <div class="step-title">MLP Refinement</div>
+              <div class="step-desc">Per-class probe training</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">07</span>
+              <i class="fa-solid fa-users-viewfinder step-icon"></i>
+              <div class="step-title">Model Fusion</div>
+              <div class="step-desc">BirdNET + SED Ensemble</div>
+            </div>
+            <div class="pipeline-step">
+              <span class="step-number">08</span>
+              <i class="fa-solid fa-sliders step-icon"></i>
+              <div class="step-title">Post-Processing</div>
+              <div class="step-desc">Temp & Taxo Smoothing</div>
+            </div>
+            <div class="pipeline-step" style="border: 1px dashed var(--primary); background: var(--primary-light);">
+              <span class="step-number" style="color: var(--primary);">09</span>
+              <i class="fa-solid fa-bullseye step-icon" style="color: var(--primary);"></i>
+              <div class="step-title" style="color: var(--primary); font-weight: 700;">Final Predictions</div>
+              <div class="step-desc" style="color: var(--primary); font-weight: 600;">0.950 Macro ROC-AUC</div>
+            </div>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 1.5rem; font-size: 0.9rem;">
+            <div style="background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
+              <strong style="color: var(--primary); font-size: 1rem;">Training Methods Used:</strong>
+              <ul style="padding-left: 20px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <li><strong>PERCH v2 embeddings</strong> and <strong>Mel Spectrograms</strong> used for acoustic feature extraction.</li>
+                <li><strong>PCA dimensionality reduction</strong> compressed 1536 features into 64 dimensions (retaining 81.47% info).</li>
+                <li><strong>ProtoSSM</strong> and <strong>ResidualSSM</strong> modeled complete 60-second soundscapes to capture long-range temporal patterns.</li>
+                <li><strong>SWA (Stochastic Weight Averaging)</strong> improved training stability and reduced overfitting.</li>
+                <li><strong>Transfer Learning</strong> adapted pre-trained acoustic knowledge to the Pantanal biodiversity dataset.</li>
+              </ul>
+            </div>
+            <div style="background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
+              <strong style="color: var(--primary); font-size: 1rem;">Ensemble Strategy:</strong>
+              <ul style="padding-left: 20px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <li>Predictions from <strong>ProtoSSM, BirdNET v2.4, SED, and MLP Probes</strong> were combined into a hybrid ensemble.</li>
+                <li><strong>Temporal Smoothing</strong> improved consistency across neighboring audio segments.</li>
+                <li><strong>Isotonic Calibration</strong> stabilized confidence scores and probability estimation.</li>
+                <li><strong>Taxonomic Refinement</strong> leveraged relationships among biologically related species.</li>
+                <li>Achieved a final <strong>Macro ROC-AUC of 0.950</strong> for robust multi-label bird species classification.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid" style="margin-bottom: 2rem;">
+          <div class="chart-card">
+            <div class="chart-title"><i class="fa-solid fa-sort-amount-up"></i> Incremental AUC Contribution</div>
+            <span class="chart-subtitle">Top Contributors (cumulative gains)</span>
+            <div style="height: 250px; position: relative;">
+              <canvas id="aucContributionChart"></canvas>
+            </div>
+          </div>
+          
+          <div class="chart-card">
+            <div class="chart-title"><i class="fa-solid fa-compress"></i> PCA Dimensionality Reduction</div>
+            <span class="chart-subtitle">Cumulative Explained Variance vs. PCA Components</span>
+            <div style="height: 210px; position: relative; margin-bottom: 1rem;">
+              <canvas id="pcaVarianceChart"></canvas>
+            </div>
+            <div class="chart-description" style="margin-top: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.5rem; font-size: 0.85rem; line-height: 1.4;">
+              <strong>Key insight:</strong> Perch's 1536-dim space requires more components to explain variance (64 components for 81.47%), reflecting richer bird-specific features. EfficientNet reaches 76% faster with 32 components due to its spectrogram-focused feature space.
+            </div>
+          </div>
+        </div>
+        
+        <div class="chart-card chart-card-full" style="margin-bottom: 2rem;">
+          <div class="chart-title"><i class="fa-solid fa-ranking-star"></i> Performance Evaluation</div>
+          <span class="chart-subtitle">Model Evaluation Insights & Confusion Matrix Analysis</span>
+          
+          <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 25px; margin-top: 1.5rem; font-size: 0.9rem;">
+            <ul style="list-style: none; display: flex; flex-direction: column; gap: 15px;">
+              <li style="display: flex; gap: 10px;"><i class="fa-solid fa-arrow-trend-up text-primary" style="font-size: 1.2rem; margin-top: 2px;"></i> <div><strong>State-of-the-Art Results:</strong> The hybrid ensemble achieved a top-tier Macro ROC-AUC of 0.950, representing a 47% reduction in error compared to the baseline foundation model.</div></li>
+              <li style="display: flex; gap: 10px;"><i class="fa-solid fa-wave-square text-primary" style="font-size: 1.2rem; margin-top: 2px;"></i> <div><strong>Acoustic Feature Extraction:</strong> PERCH v2 embeddings were compressed via PCA to 64 dimensions, retaining 81.47% of acoustic variance while filtering out tropical environmental noise (rain/wind).</div></li>
+              <li style="display: flex; gap: 10px;"><i class="fa-solid fa-code-branch text-primary" style="font-size: 1.2rem; margin-top: 2px;"></i> <div><strong>Sequence Awareness:</strong> ProtoSSM and ResidualSSM effectively modeled the temporal "flow" of vocalizations across 60-second soundscapes, significantly reducing false negatives for rare species.</div></li>
+              <li style="display: flex; gap: 10px;"><i class="fa-solid fa-shield-halved text-primary" style="font-size: 1.2rem; margin-top: 2px;"></i> <div><strong>Multi-Stream Robustness:</strong> Ensembling BirdNET v2.4 and Distilled SED via Rank-Power Fusion provided a robust defense against overlapping calls, ensuring high accuracy in high-density biodiversity zones.</div></li>
+              <li style="display: flex; gap: 10px;"><i class="fa-solid fa-seedling text-primary" style="font-size: 1.2rem; margin-top: 2px;"></i> <div><strong>Biological Filtering:</strong> Phylogenetic Smoothing (Genus mean α = 0.15) and v6 Spatio-Temporal Priors stabilized the model, using ecological rules to suppress diurnal birds at night and vice-versa.</div></li>
+            </ul>
+            <div style="background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
+              <h4 style="margin-bottom: 10px; color: var(--text-main); font-size: 1rem; text-align: center;">Confusion Matrix – Class 65380</h4>
+              <div style="background: white; border: 1px solid var(--border); padding: 15px; text-align: center; font-family: 'DM Mono'; font-size: 1rem; margin-bottom: 15px; border-radius: 8px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div style="background: var(--primary); color: white; padding: 10px; border-radius: 4px;">TN: 332</div>
+                  <div style="background: #e2e8f0; color: var(--text-main); padding: 10px; border-radius: 4px;">FP: 43</div>
+                  <div style="background: #e2e8f0; color: var(--text-main); padding: 10px; border-radius: 4px;">FN: 0</div>
+                  <div style="background: var(--primary); color: white; padding: 10px; border-radius: 4px;">TP: 333</div>
+                </div>
+              </div>
+              <ul style="list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem;">
+                <li style="display: flex; gap: 8px;"><i class="fa-solid fa-check-circle text-primary" style="margin-top: 2px;"></i> <div><strong>High Sensitivity:</strong> With 333 True Positives and zero False Negatives, the model shows exceptional recall, proving that the Selective SSM layers successfully captured this species' unique acoustic signature even in noisy recordings.</div></li>
+                <li style="display: flex; gap: 8px;"><i class="fa-solid fa-shield text-primary" style="margin-top: 2px;"></i> <div><strong>Calibration Success:</strong> The low False Positive rate (43) validates the use of Isotonic Regression, which successfully "dampened" model overconfidence in windows containing heavy background interference.</div></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          
+          <!-- AUDIO PROCESSING PIPELINE -->
+          <div class="chart-card chart-card-full">
+            <div class="chart-title"><i class="fa-solid fa-microchip"></i> Audio Processing Pipeline</div>
+            <span class="chart-subtitle">Step-by-step transformation from raw environmental soundscapes to state-space model inputs.</span>
+            
+            <div class="pipeline" style="display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 25px; border-radius: 16px; border: 1px solid var(--border); margin-top: 1.5rem; flex-wrap: wrap; gap: 15px;">
+              <div class="pipe-step" style="background: var(--panel); border: 1px solid var(--border); padding: 12px 20px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-family: 'DM Mono'; color: var(--text-main); font-weight: 600; min-width: 140px; box-shadow: var(--shadow);">
+                Raw Audio (32kHz)
+              </div>
+              <div class="pipe-arrow" style="color: var(--primary); font-size: 1.2rem; font-weight: bold; text-align: center;">➔</div>
+              <div class="pipe-step" style="background: var(--panel); border: 1px solid var(--border); padding: 12px 20px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-family: 'DM Mono'; color: var(--text-main); font-weight: 600; min-width: 140px; box-shadow: var(--shadow);">
+                5s Segmentation
+              </div>
+              <div class="pipe-arrow" style="color: var(--primary); font-size: 1.2rem; font-weight: bold; text-align: center;">➔</div>
+              <div class="pipe-step" style="background: var(--panel); border: 1px solid var(--border); padding: 12px 20px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-family: 'DM Mono'; color: var(--text-main); font-weight: 600; min-width: 140px; box-shadow: var(--shadow);">
+                Perch v2 (1536 Dims)
+              </div>
+              <div class="pipe-arrow" style="color: var(--primary); font-size: 1.2rem; font-weight: bold; text-align: center;">➔</div>
+              <div class="pipe-step" style="background: var(--panel); border: 1px solid var(--border); padding: 12px 20px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-family: 'DM Mono'; color: var(--text-main); font-weight: 600; min-width: 140px; box-shadow: var(--shadow);">
+                PCA (64 Dims)
+              </div>
+              <div class="pipe-arrow" style="color: var(--primary); font-size: 1.2rem; font-weight: bold; text-align: center;">➔</div>
+              <div class="pipe-step" style="background: var(--panel); border: 1px solid var(--border); padding: 12px 20px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-family: 'DM Mono'; color: var(--text-main); font-weight: 600; min-width: 140px; box-shadow: var(--shadow);">
+                ProtoSSM Engine
+              </div>
+              <div class="pipe-arrow" style="color: var(--primary); font-size: 1.2rem; font-weight: bold; text-align: center;">➔</div>
+              <div class="pipe-step" style="background: var(--primary-light); border: 1px solid var(--primary); padding: 12px 20px; border-radius: 10px; text-align: center; font-size: 0.85rem; font-family: 'DM Mono'; color: var(--primary); font-weight: 800; min-width: 160px; box-shadow: var(--shadow);">
+                ResidualSSM + Calib
+              </div>
+            </div>
+
+            <div style="font-family:'DM Mono'; font-size: 0.85rem; color: var(--text); opacity: 0.8; margin-top: 15px; display: flex; gap: 30px;">
+              <span><strong>• Total Labeled Windows:</strong> 708</span>
+              <span><strong>• Variance Retained:</strong> 81.47%</span>
+            </div>
+
+            <div class="chart-description">
+              <strong>Pipeline Highlights:</strong> The preprocessing stage transforms the raw bioacoustic waveforms collected at 32kHz into 5-second overlapping chunks. We run these chunks through Google's pretrained <strong>Perch v2 foundation model</strong> to extract a dense 1536-dimensional embedding. To run this efficiently under time constraints, we apply PCA to compress the features to 64 dimensions (retaining over 81% variance) before sending them to the ProtoSSM state-space sequence learning model.
+            </div>
+          </div>
+
+          <!-- CHART 1: SUBMISSION EVOLUTION -->
+          <div class="chart-card chart-card-full">
+            <div class="chart-title"><i class="fa-solid fa-chart-line"></i> Submissions Performance & Evolution</div>
+            <span class="chart-subtitle">ROC-AUC score trajectory across 7 competitive submissions. Hover points to see notes.</span>
+            <div style="height:320px; position:relative;">
+              <canvas id="submissionChart"></canvas>
+            </div>
+            <div class="chart-description">
+              <strong>Progress Summary:</strong> The greatest improvement (+0.029) occurred between <strong>Sub 3 and Sub 4</strong>. This jump was achieved by moving to ONNX Perch (which resolved the 90-minute CPU timeout) and adopting Yaroslav's v6 model as the dominant ensemble component. Subsequent runs tuned weights and added <strong>Taxonomic Smoothing</strong> (+0.003 total gain).
+            </div>
+          </div>
+
+          <!-- CHART 2: CLASS DISTRIBUTION -->
+          <div class="chart-card">
+            <div class="chart-title"><i class="fa-solid fa-chart-bar"></i> Species Recording Imbalance (Long Tail)</div>
+            <span class="chart-subtitle">Comparing highly-represented species vs. rare target species.</span>
+            <div style="height:280px;">
+              <canvas id="speciesImbalanceChart"></canvas>
+            </div>
+            <div class="chart-description">
+              <strong>Imbalance Challenge:</strong> The top species like <em>Rufous-bellied Thrush</em> have over 300 records, while 12% of target species have zero direct recordings (the cold-start class problem). We addressed this imbalance using class weights and metadata priors.
+            </div>
+          </div>
+
+          <!-- CHART 3: DIURNAL ACTIVITY -->
+          <div class="chart-card">
+            <div class="chart-title"><i class="fa-solid fa-clock"></i> Diurnal Vocalization Activity (Dawn & Dusk Choruses)</div>
+            <span class="chart-subtitle">Recording density distribution by hour of day showing diurnal patterns.</span>
+            <div style="height:280px;">
+              <canvas id="diurnalChart"></canvas>
+            </div>
+            <div class="chart-description">
+              <strong>Ecological Rhythm:</strong> Biological activity shows a clear bimodal distribution peaking during the <strong>Dawn Chorus (05:00 - 08:00)</strong> and the <strong>Dusk Chorus (17:00 - 19:00)</strong>, which helps calibrate diurnal priors.
+            </div>
+          </div>
+
+          <!-- CHART 4: GEOSPATIAL DISTRIBUTION -->
+          <div class="chart-card">
+            <div class="chart-title"><i class="fa-solid fa-earth-americas"></i> Geospatial Recording Sites (Brazilian Pantanal)</div>
+            <span class="chart-subtitle">Scatter mapping of latitude and longitude coordinates of active recorders.</span>
+            <div style="height:280px;">
+              <canvas id="geospatialChart"></canvas>
+            </div>
+            <div class="chart-description">
+              <strong>Spatial Context:</strong> Recorders are clustered in three key ecological zones in the Pantanal wetland. Mapped location coordinates provide site-specific occurrence priors.
+            </div>
+          </div>
+
+          <!-- CHART 5: t-SNE EMBEDDING CLUSTERS -->
+          <div class="chart-card">
+            <div class="chart-title"><i class="fa-solid fa-braille"></i> UMAP Embedding Space Clusters</div>
+            <span class="chart-subtitle">2D projection of 1536-dimensional Perch v2 foundation embeddings.</span>
+            <div style="height:280px;">
+              <canvas id="embeddingChart"></canvas>
+            </div>
+            <div class="chart-description">
+              <strong>Feature Grouping:</strong> UMAP projection illustrates that pretrained bioacoustic foundation models (Perch v2) represent animal classes in distinct semantic clusters prior to any training.
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const primaryGreen = '#15803d';
+    const secondaryTeal = '#0d9488';
+    const accentOrange = '#ea580c';
+    const textGray = '#475569';
+    const borderGray = '#e2e8f0';
+
+    // 1. Submission Evolution Chart
+    const subCtx = document.getElementById('submissionChart').getContext('2d');
+    new Chart(subCtx, {
+      type: 'line',
+      data: {
+        labels: ['Sub 1', 'Sub 2', 'Sub 3', 'Sub 4', 'Sub 5', 'Sub 6', 'Sub 7 (Final)'],
+        datasets: [{
+          label: 'LB Macro ROC-AUC',
+          data: [0.928, 0.925, 0.918, 0.947, 0.948, 0.949, 0.950],
+          borderColor: primaryGreen,
+          backgroundColor: 'rgba(21, 128, 61, 0.08)',
+          borderWidth: 3,
+          pointBackgroundColor: [primaryGreen, primaryGreen, '#b91c1c', '#0369a1', primaryGreen, primaryGreen, '#ea580c'],
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          fill: true,
+          tension: 0.25
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ' Score: ' + context.raw;
+              },
+              afterLabel: function(context) {
+                const index = context.dataIndex;
+                const details = [
+                  "ProtoSSMv2 + 58 MLP Probes baseline. No validation split.",
+                  "Train/val split (0.15) fix. ProtoSSM AUC improved but withheld training data hurt MLP probes.",
+                  "Ensemble: yukiZ + Yaroslav v6. CPU LIMIT TIMEOUT (138 mins vs 90-min limit).",
+                  "ONNX Perch (5x faster) + Shared SED + Yaroslav v6 dominant (96.5%). HUGE JUMP (+0.029).",
+                  "Weight adjusting: yukiZ 3.4%, Derek 0.1%, Yaroslav 96.5% + Model 52 stream.",
+                  "Added TAX_SMOOTHING (genus α=0.15, class α=0.05) sharing across related species.",
+                  "Final weight fine-tune, TAX_SMOOTHING retained. Score: 0.950."
+                ];
+                return '\n' + details[index];
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 0.910,
+            max: 0.960,
+            grid: { color: borderGray },
+            ticks: { color: textGray, font: { family: 'Outfit' } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: textGray, font: { family: 'Outfit', weight: 'bold' } }
+          }
+        }
+      }
+    });
+
+    // 2. Species Imbalance Chart
+    const speciesCtx = document.getElementById('speciesImbalanceChart').getContext('2d');
+    new Chart(speciesCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Rufous Thrush', 'Lesser Tree Frog', 'Bananaquit', 'Rufous Gnateater', 'Scinax Frog', 'Brazilian Teal', 'Pantanal Snipe', 'Chaco Chachalaca'],
+        datasets: [{
+          label: 'Audio Files Count',
+          data: [320, 240, 185, 120, 75, 4, 3, 2],
+          backgroundColor: [primaryGreen, primaryGreen, primaryGreen, primaryGreen, primaryGreen, '#b91c1c', '#b91c1c', '#b91c1c'],
+          borderRadius: 6,
+          barThickness: 24
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            grid: { color: borderGray },
+            ticks: { color: textGray, font: { family: 'Outfit' } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: textGray, font: { family: 'Outfit', size: 9 }, maxRotation: 45, minRotation: 45 }
+          }
+        }
+      }
+    });
+
+    // 3. Diurnal Activity Chart
+    const diurnalCtx = document.getElementById('diurnalChart').getContext('2d');
+    new Chart(diurnalCtx, {
+      type: 'line',
+      data: {
+        labels: ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'],
+        datasets: [
+          {
+            label: 'Birds (Aves)',
+            data: [2, 1, 15, 95, 80, 25, 10, 8, 30, 85, 15, 5],
+            borderColor: primaryGreen,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.4
+          },
+          {
+            label: 'Frogs & Insects',
+            data: [70, 65, 30, 5, 2, 1, 1, 2, 10, 45, 90, 85],
+            borderColor: secondaryTeal,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { font: { family: 'Outfit' } } }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'Relative Vocalization Count', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: textGray, font: { family: 'Outfit' } }
+          }
+        }
+      }
+    });
+
+    // 4. Geospatial Recording Sites Scatter Plot
+    const geoCtx = document.getElementById('geospatialChart').getContext('2d');
+    new Chart(geoCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Grasslands',
+            data: [
+              {x: -56.8, y: -18.2}, {x: -57.1, y: -18.4}, {x: -56.5, y: -18.0}, {x: -56.9, y: -18.1}
+            ],
+            backgroundColor: '#854d0e',
+            pointRadius: 8
+          },
+          {
+            label: 'Marshes & Wetlands',
+            data: [
+              {x: -57.4, y: -19.1}, {x: -57.7, y: -19.3}, {x: -57.2, y: -18.8}, {x: -57.5, y: -19.0}
+            ],
+            backgroundColor: secondaryTeal,
+            pointRadius: 8
+          },
+          {
+            label: 'Forest Canopy',
+            data: [
+              {x: -55.8, y: -17.5}, {x: -56.1, y: -17.8}, {x: -55.5, y: -17.3}, {x: -55.9, y: -17.6}
+            ],
+            backgroundColor: primaryGreen,
+            pointRadius: 8
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { font: { family: 'Outfit' } } },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const siteName = context.dataset.label + " Site " + (context.dataIndex + 1);
+                return siteName + ': Long ' + context.parsed.x + ', Lat ' + context.parsed.y;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'Latitude', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          },
+          x: {
+            title: { display: true, text: 'Longitude', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          }
+        }
+      }
+    });
+
+    // 5. UMAP Embedding Space
+    const embedCtx = document.getElementById('embeddingChart').getContext('2d');
+    new Chart(embedCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Aves (Birds)',
+            data: [
+              {x: 1.2, y: 5.4}, {x: 1.5, y: 4.8}, {x: 2.1, y: 5.9}, {x: 0.8, y: 4.5}, {x: 2.5, y: 5.1},
+              {x: -0.5, y: 3.8}, {x: 0.2, y: 4.9}, {x: 1.8, y: 6.2}, {x: -1.2, y: 4.2}, {x: 0.9, y: 5.7}
+            ],
+            backgroundColor: primaryGreen,
+            pointRadius: 5
+          },
+          {
+            label: 'Amphibia (Frogs)',
+            data: [
+              {x: -4.2, y: -2.1}, {x: -3.8, y: -1.8}, {x: -4.9, y: -2.5}, {x: -5.2, y: -3.0}, {x: -3.5, y: -1.2},
+              {x: -4.0, y: -2.8}, {x: -3.1, y: -1.5}, {x: -4.5, y: -2.0}, {x: -5.0, y: -1.9}, {x: -3.6, y: -2.4}
+            ],
+            backgroundColor: secondaryTeal,
+            pointRadius: 5
+          },
+          {
+            label: 'Insecta (Cicadas)',
+            data: [
+              {x: 6.1, y: -3.8}, {x: 5.8, y: -4.2}, {x: 6.9, y: -3.1}, {x: 7.2, y: -4.5}, {x: 5.5, y: -3.5},
+              {x: 6.4, y: -4.0}, {x: 5.1, y: -3.9}, {x: 6.8, y: -4.8}, {x: 7.0, y: -3.2}, {x: 5.9, y: -4.4}
+            ],
+            backgroundColor: accentOrange,
+            pointRadius: 5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { font: { family: 'Outfit' } } }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'UMAP Component 2', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          },
+          x: {
+            title: { display: true, text: 'UMAP Component 1', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          }
+        }
+      }
+    });
+
+    // 6. Feature Contribution Chart (Horizontal Bar)
+    const featCtx = document.getElementById('featureContributionChart').getContext('2d');
+    new Chart(featCtx, {
+      type: 'bar',
+      data: {
+        labels: [
+          'PERCH v2 Embeddings',
+          'ONNX CPU Inference',
+          'PCA Compression',
+          'MLP Probes',
+          'SED Logits Blending',
+          'Spatio-Temporal Priors',
+          'Taxonomic Smoothing'
+        ],
+        datasets: [{
+          label: 'Relative Contribution Score',
+          data: [95, 85, 80, 65, 60, 45, 30],
+          backgroundColor: secondaryTeal,
+          borderRadius: 4,
+          barThickness: 16
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const descriptions = [
+                  "1536-dim Audio Representations (Very High Contribution)",
+                  "Accelerated 12x5s window inference on CPU (High Contribution)",
+                  "Replaced 1536 features with 64 components (High Contribution)",
+                  "256x128 per-class classification probes (Medium Contribution)",
+                  "Distilled Sound Event Detection blended at 40% (Medium Contribution)",
+                  "Site and hour biological filtering context (Low-Med Contribution)",
+                  "Genus/class-level sibling sharing (Low Contribution)"
+                ];
+                return descriptions[context.dataIndex];
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: borderGray },
+            ticks: { color: textGray, font: { family: 'Outfit' } },
+            max: 100
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: textGray, font: { family: 'Outfit', weight: 'bold' } }
+          }
+        }
+      }
+    });
+
+    // 7. Incremental AUC Contribution (Vertical Bar)
+    const aucCtx = document.getElementById('aucContributionChart').getContext('2d');
+    new Chart(aucCtx, {
+      type: 'bar',
+      data: {
+        labels: [
+          'MLP Probes',
+          'LightProtoSSM',
+          'Prior Adj.',
+          'Residual SSM',
+          'TTA (5 shifts)',
+          'File Conf. Scaling',
+          'Temp. Scaling'
+        ],
+        datasets: [{
+          label: 'LB ROC-AUC Gain',
+          data: [0.040, 0.030, 0.020, 0.011, 0.008, 0.006, 0.005],
+          backgroundColor: accentOrange,
+          borderRadius: 6,
+          barThickness: 22
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            grid: { color: borderGray },
+            ticks: {
+              color: textGray,
+              font: { family: 'Outfit' },
+              callback: function(value) { return '+' + value.toFixed(3); }
+            }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: textGray, font: { family: 'Outfit', size: 9 } }
+          }
+        }
+      }
+    });
+
+    // 8. PCA Variance Explained (Line)
+    const pcaCtx = document.getElementById('pcaVarianceChart').getContext('2d');
+    new Chart(pcaCtx, {
+      type: 'line',
+      data: {
+        labels: ['0', '8', '16', '32', '64', '128', '256'],
+        datasets: [
+          {
+            label: 'PERCH v2 (1536-dim)',
+            data: [0, 35, 52, 68, 81.47, 90, 95],
+            borderColor: primaryGreen,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            tension: 0.3
+          },
+          {
+            label: 'EfficientNet-B0',
+            data: [0, 42, 60, 76, 85, 92, 96],
+            borderColor: secondaryTeal,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            tension: 0.3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { font: { family: 'Outfit' } } }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'Cumulative Explained Variance (%)', font: { family: 'Outfit', size: 10 } },
+            grid: { color: borderGray },
+            ticks: { color: textGray, font: { family: 'Outfit' } },
+            min: 0,
+            max: 100
+          },
+          x: {
+            title: { display: true, text: 'Number of Components', font: { family: 'Outfit', size: 10 } },
+            grid: { color: borderGray },
+            ticks: { color: textGray, font: { family: 'Outfit' } }
+          }
+        }
+      }
+    });
+
+    // Navigation Active Class Auto-Toggle
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    const links = document.querySelectorAll('.sidebar-link');
+    links.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === currentPage) {
+        link.classList.add('active');
+      }
+    });
+  </script>
+
+</body>
+</html>

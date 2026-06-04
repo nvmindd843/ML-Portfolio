@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 3: Acoustic Signal Analysis — BirdCLEF 2026</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --primary: #15803d;
+      --primary-light: #dcfce7;
+      --secondary: #0d9488;
+      --secondary-light: #ccfbf1;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --text: #334155;
+      --text-main: #0f172a;
+      --card-bg: #f8fafc;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; line-height: 1.6; overflow-x: hidden; }
+    .container { max-width: 1450px; margin: 0 auto; padding: 2rem; }
+
+    /* Layout */
+    .report-layout { display: grid; grid-template-columns: 280px 1fr; gap: 3rem; }
+    .report-sidebar { position: sticky; top: 2rem; height: fit-content; }
+    .sidebar-title { font-family: 'DM Mono'; font-size: 0.75rem; color: var(--primary); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px; border-left: 3px solid var(--primary); padding-left: 10px; }
+    .sidebar-link { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; padding: 0.8rem 1rem; border-radius: 8px; transition: 0.3s; font-size: 0.9rem; opacity: 0.8; }
+    .sidebar-link:hover, .sidebar-link.active { background: var(--primary-light); opacity: 1; color: var(--primary); font-weight: 600; }
+
+    /* Content Area */
+    .report-content { display: flex; flex-direction: column; gap: 4rem; }
+    .dash-box { background: var(--panel); border: 1px solid var(--border); border-radius: 24px; padding: 3.5rem; position: relative; box-shadow: var(--shadow); transition: border-color 0.3s ease, box-shadow 0.3s ease; }
+    .dash-box:hover { border-color: rgba(21, 128, 61, 0.2); box-shadow: var(--shadow-lg); }
+    .dash-title { font-family: 'DM Mono'; font-size: 0.85rem; color: var(--primary); text-transform: uppercase; letter-spacing: 3px; margin-bottom: 2rem; display: block; border-left: 4px solid var(--primary); padding-left: 15px; }
+
+    h2.gradient-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 3rem;
+      line-height: 1.2;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2rem;
+    }
+
+    .section-intro { font-size: 1.1rem; opacity: 0.9; margin-bottom: 2rem; text-align: justify; font-weight: 300; }
+    .section-question { font-family: 'Outfit', sans-serif; font-size: 1.6rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; }
+    .section-desc { font-size: 0.95rem; opacity: 0.8; margin-bottom: 2rem; }
+
+    /* Section 1 Bento Grid */
+    .soundscape-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+    .soundscape-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; transition: transform 0.3s ease, border-color 0.3s ease; }
+    .soundscape-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+    .soundscape-card.environmental:hover { border-color: var(--accent); }
+    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; color: var(--primary); }
+    .card-header.font-orange { color: var(--accent); }
+    .card-header i { font-size: 1.4rem; }
+    .card-header h4 { font-size: 1.25rem; font-weight: 700; font-family: 'Outfit'; }
+    .soundscape-list { list-style: none; display: flex; flex-direction: column; gap: 1.2rem; }
+    .list-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; color: var(--text-main); }
+    .list-title i { font-size: 0.85rem; width: 16px; text-align: center; }
+    .list-desc { font-size: 0.85rem; opacity: 0.8; display: block; padding-left: 24px; line-height: 1.4; }
+
+    /* Section 2 Waveform */
+    .waveform-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; position: relative; margin-top: 1.5rem; }
+
+    /* Section 3 Spectrogram Showcase */
+    .spectrogram-showcase { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; margin-top: 1.5rem; margin-bottom: 2rem; }
+    .spectrogram-image-container { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .spectrogram-img { width: 100%; height: auto; display: block; }
+    .hotspot { position: absolute; width: 22px; height: 22px; background: var(--primary); border-radius: 50%; cursor: pointer; border: 2.5px solid white; transform: translate(-50%, -50%); box-shadow: 0 0 12px rgba(0,0,0,0.4); z-index: 10; transition: transform 0.2s; }
+    .hotspot:hover, .hotspot.active { transform: translate(-50%, -50%) scale(1.25); background: var(--accent); }
+    .hotspot::after { content: ''; position: absolute; top: -10px; left: -10px; right: -10px; bottom: -10px; border-radius: 50%; border: 2px solid var(--primary); opacity: 0; animation: pulse 2s infinite; pointer-events: none; }
+    .hotspot:hover::after, .hotspot.active::after { border-color: var(--accent); }
+    @keyframes pulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(1.4); opacity: 0; } }
+    .spectrogram-details { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; display: flex; flex-direction: column; justify-content: center; transition: border-color 0.3s; }
+    .spectrogram-details.active-details { border-color: var(--primary); background: var(--panel); }
+    .spectrogram-details h4 { font-family: 'Outfit'; font-size: 1.3rem; color: var(--primary); margin-bottom: 12px; font-weight: 700; border-bottom: 2px solid var(--primary-light); padding-bottom: 8px; }
+    .spectrogram-details p { font-size: 0.9rem; line-height: 1.5; opacity: 0.9; }
+    .explanation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .explanation-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.8rem; }
+    .explanation-card h5 { font-family: 'Outfit'; font-size: 1.1rem; color: var(--text-main); margin-bottom: 1.2rem; font-weight: 700; }
+    .explanation-card ul { list-style: none; display: flex; flex-direction: column; gap: 1rem; }
+    .explanation-card li { font-size: 0.88rem; line-height: 1.4; display: flex; align-items: flex-start; gap: 10px; }
+    .explanation-card li i { font-size: 0.8rem; margin-top: 4px; }
+    .text-primary { color: var(--primary); }
+    .text-accent { color: var(--accent); }
+
+    /* Section 4 Comparison */
+    .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+    .comparison-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.8rem; display: flex; flex-direction: column; gap: 1.2rem; transition: transform 0.3s, border-color 0.3s; }
+    .comparison-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+    .comparison-card.noise-card:hover { border-color: var(--accent); }
+    .comparison-header { display: flex; align-items: center; gap: 10px; font-family: 'Outfit'; font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .comparison-header.text-accent { color: var(--accent); }
+    .comparison-header i { font-size: 1.2rem; }
+    .sim-canvas-wrapper { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 140px; }
+    .comparison-list { list-style: none; display: flex; flex-direction: column; gap: 0.8rem; padding-left: 5px; }
+    .comparison-list li { font-size: 0.85rem; line-height: 1.4; position: relative; padding-left: 15px; }
+    .comparison-list li::before { content: '•'; position: absolute; left: 0; color: var(--text); opacity: 0.5; }
+
+    /* Section 5 Chart */
+    .chart-container-wrapper { background: var(--panel); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border); height: 360px; margin-top: 1.5rem; }
+
+    /* Section 6 Stepper */
+    .stepper-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2.5rem; margin-top: 1.5rem; }
+    .stepper-steps { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; position: relative; }
+    .step-node { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; z-index: 2; width: 80px; }
+    .step-circle { width: 44px; height: 44px; border-radius: 50%; background: var(--panel); border: 2px solid var(--border); display: flex; justify-content: center; align-items: center; font-family: 'DM Mono'; font-weight: 700; color: var(--text-muted); font-size: 1rem; transition: all 0.3s ease; }
+    .step-node.active .step-circle { background: var(--primary); border-color: var(--primary); color: white; box-shadow: 0 0 0 4px var(--primary-light); }
+    .step-node:hover .step-circle { border-color: var(--primary); color: var(--primary); }
+    .step-label { font-size: 0.72rem; font-family: 'DM Mono'; text-transform: uppercase; font-weight: 600; text-align: center; color: var(--text-muted); transition: color 0.3s; }
+    .step-node.active .step-label { color: var(--primary); font-weight: 700; }
+    .step-line { flex-grow: 1; height: 2px; background: var(--border); margin: 0 -15px; transform: translateY(-13px); z-index: 1; transition: background 0.3s; }
+    .step-line.active { background: var(--primary); }
+    .step-details-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.8rem; box-shadow: var(--shadow); min-height: 140px; transition: border-color 0.3s; }
+    .step-details-box.active-step-details { border-color: var(--primary); }
+    .step-details-box h4 { font-family: 'Outfit'; font-size: 1.15rem; color: var(--primary); margin-bottom: 8px; }
+    .step-math { font-family: 'DM Mono'; font-size: 0.85rem; color: var(--accent); background: var(--accent-light); padding: 4px 10px; border-radius: 4px; width: fit-content; margin-bottom: 12px; font-weight: 600; }
+    .step-details-box p { font-size: 0.9rem; line-height: 1.5; opacity: 0.9; }
+
+    /* Section 7 Perch */
+    .perch-pipeline { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); border: 1px dashed var(--border); border-radius: 16px; padding: 2rem; margin-top: 1.5rem; margin-bottom: 2rem; }
+    .pipeline-block { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; text-align: center; width: 28%; box-shadow: var(--shadow); transition: all 0.3s ease; }
+    .pipeline-block:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .pipeline-block.model-core { border: 2px solid var(--primary); background: var(--primary-light); }
+    .pipeline-block.embedding-output { border: 2px dashed var(--secondary); background: var(--secondary-light); }
+    .pipeline-block i { font-size: 1.8rem; color: var(--primary); margin-bottom: 10px; }
+    .pipeline-block.embedding-output i { color: var(--secondary); }
+    .pipeline-block span { display: block; font-family: 'Outfit'; font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
+    .pipeline-block .sub-spec { font-family: 'DM Mono'; font-size: 0.65rem; text-transform: uppercase; font-weight: 500; opacity: 0.7; margin-top: 4px; }
+    .pipeline-arrow { font-size: 1.2rem; color: var(--primary); }
+    .perch-spec-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .spec-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; display: flex; align-items: center; gap: 15px; box-shadow: var(--shadow); transition: border-color 0.3s; }
+    .spec-card:hover { border-color: var(--primary); }
+    .spec-icon { width: 42px; height: 42px; border-radius: 8px; background: var(--primary-light); color: var(--primary); display: flex; justify-content: center; align-items: center; font-size: 1.2rem; }
+    .spec-info { display: flex; flex-direction: column; }
+    .spec-label { font-size: 0.65rem; text-transform: uppercase; font-family: 'DM Mono'; opacity: 0.6; }
+    .spec-val { font-size: 0.95rem; color: var(--text-main); font-weight: 700; }
+
+    /* Section 8 Infographic Pipeline */
+    .large-pipeline-flow { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem 0.8rem; margin-top: 1.5rem; margin-bottom: 2rem; overflow-x: auto; gap: 6px; }
+    .pipeline-step-node { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 0.4rem; text-align: center; flex: 1; min-width: 90px; box-shadow: var(--shadow); cursor: pointer; transition: all 0.3s ease; }
+    .pipeline-step-node:hover, .pipeline-step-node.active-node { transform: translateY(-4px); border-color: var(--primary); box-shadow: var(--shadow-lg); }
+    .pipeline-step-node.active-node { background: var(--primary-light); border-color: var(--primary); }
+    .node-icon { font-size: 1.2rem; color: var(--primary); margin-bottom: 6px; }
+    .node-title { font-family: 'Outfit'; font-weight: 700; font-size: 0.68rem; color: var(--text-main); line-height: 1.3; }
+    .node-badge { display: inline-block; font-family: 'DM Mono'; font-size: 0.5rem; text-transform: uppercase; padding: 2px 4px; border-radius: 4px; background: var(--primary-light); color: var(--primary); font-weight: 600; margin-top: 6px; }
+    .pipeline-step-node.active-node .node-badge { background: var(--panel); }
+    .flow-connector { color: var(--primary); font-size: 0.75rem; animation: pulseArrow 1.5s infinite; }
+    @keyframes pulseArrow { 0%, 100% { opacity: 0.4; transform: translateX(0); } 50% { opacity: 1; transform: translateX(2px); } }
+    .pipeline-info-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.8rem; box-shadow: var(--shadow); min-height: 110px; transition: border-color 0.3s; }
+    .pipeline-info-panel.active-panel { border-color: var(--primary); }
+    .pipeline-info-panel h4 { font-family: 'Outfit'; font-size: 1.15rem; color: var(--primary); margin-bottom: 8px; }
+    .pipeline-info-panel p { font-size: 0.9rem; line-height: 1.5; opacity: 0.9; }
+
+    /* Spectrogram Simulator */
+    .sim-tab-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 8px 16px; border-radius: 8px; font-family: 'Outfit'; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+    .sim-tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .sim-tab-btn.active-tab { background: var(--primary); color: white; border-color: var(--primary); font-weight: 600; box-shadow: var(--shadow); }
+    
+    .insight-tag { background: var(--primary-light); border-left: 4px solid var(--primary); padding: 1.5rem 2rem; border-radius: 0 12px 12px 0; margin-top: 1.5rem; font-size: 0.92rem; color: #166534; line-height: 1.5; }
+    .insight-tag strong { color: var(--primary); font-weight: 700; }
+
+    @media (max-width: 1380px) {
+      .large-pipeline-flow { flex-direction: column; gap: 15px; padding: 2rem; }
+      .flow-connector { transform: rotate(90deg); animation: pulseArrowY 1.5s infinite; }
+      @keyframes pulseArrowY { 0%, 100% { opacity: 0.4; transform: translateY(0) rotate(90deg); } 50% { opacity: 1; transform: translateY(3px) rotate(90deg); } }
+      .pipeline-step-node { min-width: 100%; padding: 1.2rem 1rem; }
+    }
+    @media (max-width: 1000px) {
+      .report-layout { grid-template-columns: 1fr; }
+      .soundscape-grid, .spectrogram-showcase, .explanation-grid, .comparison-grid, .perch-spec-cards { grid-template-columns: 1fr; }
+      .perch-pipeline { flex-direction: column; gap: 15px; }
+      .pipeline-arrow { transform: rotate(90deg); }
+      .report-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <div class="report-layout">
+      <!-- Sidebar Navigation -->
+      <nav class="report-sidebar">
+        <div class="sidebar-title">Research Navigation</div>
+        <a href="index.html" class="sidebar-link"><i class="fa-solid fa-compass-drafting"></i> 1. Core Foundations</a>
+        <a href="chapter2.html" class="sidebar-link"><i class="fa-solid fa-microscope"></i> 2. Dataset & Features</a>
+        <a href="chapter3.html" class="sidebar-link active"><i class="fa-solid fa-wave-square"></i> 3. Acoustic Embeddings</a>
+        <a href="chapter4.html" class="sidebar-link"><i class="fa-solid fa-sliders"></i> 4. Preprocessing & EDA</a>
+        <a href="chapter5.html" class="sidebar-link"><i class="fa-solid fa-network-wired"></i> 5. ML Architecture</a>
+        <a href="chapter6.html" class="sidebar-link"><i class="fa-solid fa-leaf"></i> 6. SDG & Assessment</a>
+        <a href="approach.html" class="sidebar-link"><i class="fa-solid fa-chart-line"></i> 7. Approach History</a>
+        <a href="learnings.html" class="sidebar-link"><i class="fa-solid fa-lightbulb"></i> 8. Key Learnings</a>
+        <a href="team.html" class="sidebar-link"><i class="fa-solid fa-users"></i> Research Team</a>
+      </nav>
+
+      <!-- Main Report Content -->
+      <section class="report-content">
+        
+        <h2 class="gradient-title">Chapter 3: Acoustic Signal Analysis</h2>
+
+        <!-- SECTION 1: INTRODUCTION -->
+        <div class="dash-box">
+          <span class="dash-title">Section 1: Introduction</span>
+          <h3 class="section-question" style="margin-bottom:1rem;">Understanding Bioacoustic Signals</h3>
+          <p class="section-intro">
+            Environmental recordings captured by Passive Acoustic Monitoring (PAM) systems in the Brazilian Pantanal are dense, chaotic mixtures of physical and biological activity. The primary bioacoustic challenge is to isolate biologically meaningful signals from complex environmental soundscapes.
+          </p>
+          
+          <div class="soundscape-grid">
+            <div class="soundscape-card">
+              <div class="card-header">
+                <i class="fa-solid fa-dna"></i>
+                <h4>Biological Signals (Targets)</h4>
+              </div>
+              <ul class="soundscape-list">
+                <li>
+                  <span class="list-title"><i class="fa-solid fa-feather-pointed"></i> Bird Vocalizations</span>
+                  <span class="list-desc">Highly structured, discrete vocalizations with harmonic frequencies (2 kHz - 8 kHz) and repeating temporal patterns.</span>
+                </li>
+                <li>
+                  <span class="list-title"><i class="fa-solid fa-bug"></i> Insect Choruses</span>
+                  <span class="list-desc">High-frequency continuous drones (6 kHz - 12 kHz) creating dense, textured interference during peak hours.</span>
+                </li>
+                <li>
+                  <span class="list-title"><i class="fa-solid fa-frog"></i> Amphibian Calls</span>
+                  <span class="list-desc">Low-to-mid frequency pulses and advertisement calls (0.5 kHz - 3 kHz) concentrated in marshy areas.</span>
+                </li>
+              </ul>
+            </div>
+            
+            <div class="soundscape-card environmental">
+              <div class="card-header font-orange">
+                <i class="fa-solid fa-wind"></i>
+                <h4>Environmental Clutter (Noise)</h4>
+              </div>
+              <ul class="soundscape-list">
+                <li>
+                  <span class="list-title"><i class="fa-solid fa-cloud-showers-heavy"></i> Wind & Rain</span>
+                  <span class="list-desc">Broadband, low-frequency atmospheric noise that masks critical frequency bands and lowers signal-to-noise ratio.</span>
+                </li>
+                <li>
+                  <span class="list-title"><i class="fa-solid fa-person-walking-luggage"></i> Human Interference</span>
+                  <span class="list-desc">Anthropogenic noise from ecotourism, motorboats, footsteps, and local machinery.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="insight-tag">
+            <strong>The Core Challenge:</strong> Isolating avian vocalizations requires filtering out broadband weather noise (wind/rain) and separating high-energy frog/insect choruses that overlap in time and frequency.
+          </div>
+        </div>
+
+        <!-- SECTION 2: WAVEFORM ANALYSIS -->
+        <div class="dash-box">
+          <span class="dash-title">Section 2: Waveform Analysis</span>
+          <h3 class="section-question">What does raw audio look like?</h3>
+          <p class="section-desc">At its core, a digital audio file is a 1D time-series representing changes in sound pressure (amplitude) over time.</p>
+
+          <div class="waveform-container">
+            <!-- Vector Waveform Illustration -->
+            <svg class="waveform-svg" viewBox="0 0 1000 160" style="width:100%; height:auto; display:block;">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text)" />
+                </marker>
+                <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.8" />
+                  <stop offset="30%" stop-color="var(--primary)" />
+                  <stop offset="50%" stop-color="var(--secondary)" />
+                  <stop offset="80%" stop-color="var(--primary)" />
+                  <stop offset="100%" stop-color="var(--secondary)" stop-opacity="0.8" />
+                </linearGradient>
+              </defs>
+              
+              <!-- Grid Lines -->
+              <line x1="80" y1="20" x2="80" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="4" />
+              <line x1="250" y1="20" x2="250" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="4" />
+              <line x1="420" y1="20" x2="420" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="4" />
+              <line x1="590" y1="20" x2="590" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="4" />
+              <line x1="760" y1="20" x2="760" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="4" />
+              <line x1="930" y1="20" x2="930" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="4" />
+              
+              <!-- Baseline -->
+              <line x1="80" y1="70" x2="930" y2="70" stroke="var(--border)" stroke-width="1" />
+              
+              <!-- Waveform Path representing three vocal calls -->
+              <path d="M 80 70 
+                       Q 105 45 130 70 
+                       T 180 70 
+                       Q 205 15 230 70 
+                       T 280 70 
+                       Q 310 50 340 70 
+                       T 400 70 
+                       Q 430 20 460 70 
+                       T 520 70 
+                       Q 550 5 580 70 
+                       T 640 70 
+                       Q 670 45 700 70 
+                       T 760 70 
+                       Q 790 35 820 70 
+                       T 880 70 
+                       Q 905 20 930 70" 
+                    fill="none" stroke="url(#waveGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                    
+              <!-- Y-Axis (Amplitude) -->
+              <line x1="80" y1="120" x2="80" y2="15" stroke="var(--text)" stroke-width="1.5" marker-end="url(#arrow)" />
+              <!-- X-Axis (Time) -->
+              <line x1="80" y1="120" x2="950" y2="120" stroke="var(--text)" stroke-width="1.5" marker-end="url(#arrow)" />
+              
+              <text x="65" y="15" font-family="DM Mono" font-size="10" fill="var(--primary)" font-weight="bold" transform="rotate(-90 65 15)" text-anchor="end">AMPLITUDE</text>
+              <text x="945" y="135" font-family="DM Mono" font-size="10" fill="var(--primary)" font-weight="bold" text-anchor="end">TIME (SECONDS) &rarr;</text>
+              
+              <!-- Time markings -->
+              <text x="80" y="135" font-family="DM Mono" font-size="9" fill="var(--text)" text-anchor="middle">0.0s</text>
+              <text x="250" y="135" font-family="DM Mono" font-size="9" fill="var(--text)" text-anchor="middle">1.0s</text>
+              <text x="420" y="135" font-family="DM Mono" font-size="9" fill="var(--text)" text-anchor="middle">2.0s</text>
+              <text x="590" y="135" font-family="DM Mono" font-size="9" fill="var(--text)" text-anchor="middle">3.0s</text>
+              <text x="760" y="135" font-family="DM Mono" font-size="9" fill="var(--text)" text-anchor="middle">4.0s</text>
+              <text x="930" y="135" font-family="DM Mono" font-size="9" fill="var(--text)" text-anchor="middle">5.0s</text>
+            </svg>
+          </div>
+
+          <div class="insight-tag">
+            <strong>Waveform Insight:</strong> Peaks correspond to vocal activity, while flat regions represent silence or low-energy background sounds. Waveforms show <em>when</em> sound occurs, but lack the frequency resolution to separate overlapping species.
+          </div>
+        </div>
+
+        <!-- SECTION 3: SPECTROGRAM ANALYSIS -->
+        <div class="dash-box">
+          <span class="dash-title">Section 3: Spectrogram Analysis ⭐</span>
+          <h3 class="section-question">Why are spectrograms used instead of raw audio?</h3>
+          <p class="section-desc">Spectrograms convert 1D time-series data into a 2D time-frequency image. This allows machine learning models to treat audio classification as a computer vision task, recognizing species-specific patterns like visual shapes.</p>
+
+          <div class="spectrogram-showcase">
+            <div class="spectrogram-image-container">
+              <img src="linear_spec_new.png" alt="High Resolution Custom Spectrogram" class="spectrogram-img">
+              <!-- Glowing hotspots for interactive learning -->
+              <div class="hotspot" style="top: 40%; left: 8%;" data-title="Frequency (Y-Axis)" data-desc="Frequencies are distributed vertically. Bird calls occupy the high-contrast bands (2 kHz - 8 kHz), which are separate from low-frequency frog calls." onmouseover="activateHotspot(this)" onclick="activateHotspot(this)"></div>
+              <div class="hotspot" style="top: 90%; left: 50%;" data-title="Time (X-Axis)" data-desc="Time progresses from left to right (0 to 5 seconds), showing the temporal rhythm and duration of specific syllables." onmouseover="activateHotspot(this)" onclick="activateHotspot(this)"></div>
+              <div class="hotspot" style="top: 25%; left: 45%;" data-title="Intensity (Color)" data-desc="Color brightness (yellow/white) indicates signal energy or amplitude at that specific time and frequency. Darker areas are background silence." onmouseover="activateHotspot(this)" onclick="activateHotspot(this)"></div>
+              <div class="hotspot" style="top: 55%; left: 75%;" data-title="Harmonic Structure" data-desc="The stacked horizontal lines represent harmonics—integer multiples of the fundamental frequency produced by the bird's vocal organ (syrinx)." onmouseover="activateHotspot(this)" onclick="activateHotspot(this)"></div>
+            </div>
+            
+            <div class="spectrogram-details" id="spectrogramDetailsBox">
+              <h4 id="hotspotTitle">Interactive Spectrogram Explorer</h4>
+              <p id="hotspotDesc">Hover over or tap the pulsing circles on the spectrogram to explore how time, frequency, intensity, and harmonic structures are represented visually.</p>
+            </div>
+          </div>
+
+          <div class="explanation-grid">
+            <div class="explanation-card">
+              <h5>Bird Calls Appear As:</h5>
+              <ul>
+                <li><i class="fa-solid fa-circle-chevron-right text-primary"></i> <div><strong>Distinct Frequency Bands:</strong> Sharp, localized energy bands between 2 kHz and 8 kHz.</div></li>
+                <li><i class="fa-solid fa-circle-chevron-right text-primary"></i> <div><strong>Harmonic Structures:</strong> Multiple parallel lines indicating integer-multiple frequencies.</div></li>
+                <li><i class="fa-solid fa-circle-chevron-right text-primary"></i> <div><strong>Short-Duration Events:</strong> Rapid, structured chirps, whistles, and trills.</div></li>
+              </ul>
+            </div>
+            <div class="explanation-card">
+              <h5>Environmental Noise Appears As:</h5>
+              <ul>
+                <li><i class="fa-solid fa-circle-chevron-right text-accent"></i> <div><strong>Diffuse Energy:</strong> Uniform distribution across wide bands (wind/rain).</div></li>
+                <li><i class="fa-solid fa-circle-chevron-right text-accent"></i> <div><strong>Continuous Drones:</strong> Solid horizontal bands spanning the entire duration (insect choruses).</div></li>
+                <li><i class="fa-solid fa-circle-chevron-right text-accent"></i> <div><strong>Low-Frequency Bias:</strong> Energy concentrated below 1.5 kHz (wind/footsteps).</div></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: EVENT VS BACKGROUND TEXTURE -->
+        <div class="dash-box">
+          <span class="dash-title">Section 4: Event vs Background Texture</span>
+          <h3 class="section-question">What must the model distinguish?</h3>
+          <p class="section-desc">A bioacoustic model must separate high-contrast biological signals ("Events") from continuous background textures ("Environmental Clutter"). Let's compare how they appear structurally:</p>
+
+          <div class="comparison-grid">
+            <div class="comparison-card">
+              <div class="comparison-header">
+                <i class="fa-solid fa-circle-check text-primary"></i>
+                <span>Bird Call Event</span>
+              </div>
+              <div class="sim-canvas-wrapper">
+                <canvas id="eventCanvas" height="140" style="width:100%; display:block;"></canvas>
+              </div>
+              <ul class="comparison-list">
+                <li><strong>Clear Harmonics:</strong> Layered vocal patterns with distinct pitch.</li>
+                <li><strong>Structured Frequencies:</strong> High-contrast frequency modulations.</li>
+                <li><strong>Short Bursts:</strong> Well-defined start and end times (events).</li>
+              </ul>
+            </div>
+
+            <div class="comparison-card noise-card">
+              <div class="comparison-header text-accent">
+                <i class="fa-solid fa-circle-xmark text-accent"></i>
+                <span>Background Texture (Noise)</span>
+              </div>
+              <div class="sim-canvas-wrapper">
+                <canvas id="textureCanvas" height="140" style="width:100%; display:block;"></canvas>
+              </div>
+              <ul class="comparison-list">
+                <li><strong>Continuous Drone:</strong> Unchanging frequency signatures (e.g. insects).</li>
+                <li><strong>Diffuse Energy:</strong> Broadband noise covering all bands (wind/rain).</li>
+                <li><strong>Unstructured Clutter:</strong> Lacks distinct harmonic structures.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="insight-tag">
+            <strong>Classifier Insight:</strong> A successful classifier must identify structured, high-energy events (bird calls) and ignore diffuse, continuous noise fields (wind, rain, insects).
+          </div>
+        </div>
+
+        <!-- SECTION 5: FREQUENCY OCCUPANCY ANALYSIS -->
+        <div class="dash-box">
+          <span class="dash-title">Section 5: Frequency Occupancy Analysis</span>
+          <h3 class="section-question">Where does acoustic information occur?</h3>
+          <p class="section-desc">By analyzing the energy distribution across frequencies, we can identify specific acoustic niches. This chart shows how biological groups partition the frequency spectrum to avoid communication overlaps, and where environmental noise interferes.</p>
+
+          <div class="chart-container-wrapper">
+            <canvas id="freqChart" style="height:320px; width:100%;"></canvas>
+          </div>
+
+          <div class="insight-tag">
+            <strong>Insight:</strong> Biological signals (birds and high-pitch insects) are densest between 2 kHz and 8 kHz. This distribution justifies spectrogram-based modeling, allowing the encoder to focus its receptive field on the most informative frequency bands while ignoring low-frequency rumble.
+          </div>
+        </div>
+
+        <!-- SECTION 6: MEL SPECTROGRAM TRANSFORMATION -->
+        <div class="dash-box">
+          <span class="dash-title">Section 6: Mel Spectrogram Transformation</span>
+          <h3 class="section-question">How is audio prepared for machine learning?</h3>
+          <p class="section-desc">Before feeding sound into a neural network, raw 1D waveforms are transformed into 2D Mel Spectrograms through a multi-stage digital signal processing pipeline:</p>
+
+          <div class="stepper-container">
+            <div class="stepper-steps">
+              <div class="step-node active" data-step="1" onclick="showStepDetails(1)">
+                <div class="step-circle">1</div>
+                <span class="step-label">Raw Audio</span>
+              </div>
+              <div class="step-line active" id="stepLine1"></div>
+              <div class="step-node" data-step="2" onclick="showStepDetails(2)">
+                <div class="step-circle">2</div>
+                <span class="step-label">STFT</span>
+              </div>
+              <div class="step-line" id="stepLine2"></div>
+              <div class="step-node" data-step="3" onclick="showStepDetails(3)">
+                <div class="step-circle">3</div>
+                <span class="step-label">Mel Filter</span>
+              </div>
+              <div class="step-line" id="stepLine3"></div>
+              <div class="step-node" data-step="4" onclick="showStepDetails(4)">
+                <div class="step-circle">4</div>
+                <span class="step-label">Log Scale</span>
+              </div>
+              <div class="step-line" id="stepLine4"></div>
+              <div class="step-node" data-step="5" onclick="showStepDetails(5)">
+                <div class="step-circle">5</div>
+                <span class="step-label">Mel Spec</span>
+              </div>
+            </div>
+
+            <div class="step-details-box" id="stepDetailsBox">
+              <h4 id="stepTitle">Step 1: Raw Audio Input</h4>
+              <div class="step-math" id="stepMath">x(t) — 1D signal</div>
+              <p id="stepDescription">The continuous analog sound wave is digitized at a sampling rate of 32 kHz. This captures sound frequencies up to 16 kHz (Nyquist frequency) as a 1D sequence of amplitude samples over time.</p>
+            </div>
+          </div>
+
+          <div class="insight-tag">
+            <strong>Mel Scaling Benefit:</strong> Mel scaling stretches the lower frequencies and compresses higher frequencies, mimicking biological hearing (e.g. human cochlea). This reduces input dimensions and makes biological patterns easier for machine learning models to learn.
+          </div>
+        </div>
+
+        <!-- SECTION 7: PERCH V2 FEATURE EXTRACTION -->
+        <div class="dash-box">
+          <span class="dash-title">Section 7: Perch v2 Feature Extraction ⭐</span>
+          <h3 class="section-question">How does the model understand sound?</h3>
+          <p class="section-desc">Rather than training models from scratch on raw pixels, we utilize <strong>Perch v2</strong>—Google’s state-of-the-art bioacoustic foundation model. Perch is pre-trained on millions of animal vocalizations, allowing it to extract rich semantic embeddings.</p>
+
+          <div class="perch-pipeline">
+            <div class="pipeline-block">
+              <i class="fa-solid fa-file-audio"></i>
+              <span>Mel Spectrogram</span>
+              <span class="sub-spec">2D Spectrogram Image</span>
+            </div>
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="pipeline-block model-core">
+              <i class="fa-solid fa-brain"></i>
+              <span>Perch v2 Model</span>
+              <span class="sub-spec">Google Bioacoustic Backbone</span>
+            </div>
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="pipeline-block embedding-output">
+              <i class="fa-solid fa-cube"></i>
+              <span>1536-D Embedding</span>
+              <span class="sub-spec">Semantic Feature Vector</span>
+            </div>
+          </div>
+
+          <div class="perch-spec-cards">
+            <div class="spec-card">
+              <div class="spec-icon"><i class="fa-solid fa-right-to-bracket"></i></div>
+              <div class="spec-info">
+                <span class="spec-label">Input / Output</span>
+                <strong class="spec-val">Audio ➔ 1536 Features</strong>
+              </div>
+            </div>
+            <div class="spec-card">
+              <div class="spec-icon"><i class="fa-solid fa-gauge-high"></i></div>
+              <div class="spec-info">
+                <span class="spec-label">Sample Rate</span>
+                <strong class="spec-val">32 kHz Mono</strong>
+              </div>
+            </div>
+            <div class="spec-card">
+              <div class="spec-icon"><i class="fa-solid fa-network-wired"></i></div>
+              <div class="spec-info">
+                <span class="spec-label">Foundation Model</span>
+                <strong class="spec-val">Perch v2 (TFLite)</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="insight-tag">
+            <strong>Feature Extraction Insight:</strong> Perch compresses complex, high-dimensional audio files into a dense 1536-dimensional embedding. Similar sounds are mapped near each other in this embedding space, making it easy for downstream classifiers to identify species with minimal training data.
+          </div>
+        </div>
+
+        <!-- SECTION 8: ACOUSTIC INTELLIGENCE PIPELINE -->
+        <div class="dash-box">
+          <span class="dash-title">Section 8: Acoustic Intelligence Pipeline</span>
+          <h3 class="section-question">End-to-End Processing Architecture</h3>
+          <p class="section-desc">The complete acoustic intelligence pipeline transforms raw field soundscapes into precise taxonomic predictions at scale. Hover over each phase to see details:</p>
+
+          <div class="large-pipeline-flow">
+            <!-- Block 1 -->
+            <div class="pipeline-step-node active-node" data-node="1" onmouseover="showNodeDetails(1)">
+              <div class="node-icon"><i class="fa-solid fa-microphone"></i></div>
+              <div class="node-title">1. Environmental Audio</div>
+              <div class="node-badge">Input</div>
+            </div>
+            <div class="flow-connector"><i class="fa-solid fa-angles-right"></i></div>
+            <!-- Block 2 -->
+            <div class="pipeline-step-node" data-node="2" onmouseover="showNodeDetails(2)">
+              <div class="node-icon"><i class="fa-solid fa-wave-square"></i></div>
+              <div class="node-title">2. Waveform Segments</div>
+              <div class="node-badge">DSP</div>
+            </div>
+            <div class="flow-connector"><i class="fa-solid fa-angles-right"></i></div>
+            <!-- Block 3 -->
+            <div class="pipeline-step-node" data-node="3" onmouseover="showNodeDetails(3)">
+              <div class="node-icon"><i class="fa-solid fa-braille"></i></div>
+              <div class="node-title">3. Spectrogram (STFT)</div>
+              <div class="node-badge">DSP</div>
+            </div>
+            <div class="flow-connector"><i class="fa-solid fa-angles-right"></i></div>
+            <!-- Block 4 -->
+            <div class="pipeline-step-node" data-node="4" onmouseover="showNodeDetails(4)">
+              <div class="node-icon"><i class="fa-solid fa-brain"></i></div>
+              <div class="node-title">4. Perch Embeddings</div>
+              <div class="node-badge">ML Backbone</div>
+            </div>
+            <div class="flow-connector"><i class="fa-solid fa-angles-right"></i></div>
+            <!-- Block 5 -->
+            <div class="pipeline-step-node" data-node="5" onmouseover="showNodeDetails(5)">
+              <div class="node-icon"><i class="fa-solid fa-compress"></i></div>
+              <div class="node-title">5. PCA Compression</div>
+              <div class="node-badge">Reduction</div>
+            </div>
+            <div class="flow-connector"><i class="fa-solid fa-angles-right"></i></div>
+            <!-- Block 6 -->
+            <div class="pipeline-step-node" data-node="6" onmouseover="showNodeDetails(6)">
+              <div class="node-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+              <div class="node-title">6. ProtoSSM</div>
+              <div class="node-badge">Sequence Model</div>
+            </div>
+            <div class="flow-connector"><i class="fa-solid fa-angles-right"></i></div>
+            <!-- Block 7 -->
+            <div class="pipeline-step-node" data-node="7" onmouseover="showNodeDetails(7)">
+              <div class="node-icon"><i class="fa-solid fa-dna"></i></div>
+              <div class="node-title">7. Species Prediction</div>
+              <div class="node-badge">Output</div>
+            </div>
+          </div>
+
+          <div class="pipeline-info-panel" id="pipelineNodeDetails">
+            <h4 id="nodeTitle">1. Environmental Audio Input</h4>
+            <p id="nodeDesc">Raw 32 kHz soundscape recordings from Passive Acoustic Monitoring (PAM) hardware deployed in the field. Contains a mixture of bird, insect, weather, and anthropogenic noises.</p>
+          </div>
+        </div>
+
+        <!-- SPECTROGRAM GALLERY / SIMULATOR -->
+        <div class="dash-box">
+          <span class="dash-title">Interactive Spectrogram Gallery of Different Species</span>
+          <h3 class="section-question">Acoustic Signatures in Action</h3>
+          <p class="section-desc">Select a species tab below to inspect its simulated spectrogram and see how its vocal energy is distributed across time and frequency.</p>
+          
+          <div style="display:flex; gap:10px; margin-bottom: 20px; flex-wrap:wrap;">
+            <button onclick="selectSimulatorTab('thrush')" id="btn-thrush" class="sim-tab-btn active-tab">Rufous-bellied Thrush</button>
+            <button onclick="selectSimulatorTab('frog')" id="btn-frog" class="sim-tab-btn">Lesser Snouted Tree Frog</button>
+            <button onclick="selectSimulatorTab('banana')" id="btn-banana" class="sim-tab-btn">Bananaquit</button>
+            <button onclick="selectSimulatorTab('cicada')" id="btn-cicada" class="sim-tab-btn">Cicada Chorus</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 300px; gap:20px; background:#f1f5f9; padding:20px; border-radius:15px; border:1px solid var(--border);" id="sim-body">
+            <div>
+              <span style="font-family:'DM Mono'; font-size:0.7rem; color:var(--primary); font-weight:600; display:block; margin-bottom:8px;">SIMULATED MEL SPECTROGRAM (FREQUENCY VS TIME)</span>
+              <div style="position:relative; background:#f8fafc; border-radius:8px; border:1px solid var(--border); overflow:hidden;">
+                <canvas id="specCanvas" width="600" height="150" style="width:100%; display:block;"></canvas>
+              </div>
+            </div>
+            <div style="background:#ffffff; padding:15px; border-radius:10px; border:1px solid var(--border); display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <h4 id="sim-species-name" style="font-family:'Outfit', sans-serif; font-weight: 700; font-size:1.3rem; color:var(--text-main); margin-bottom:5px;">Rufous-bellied Thrush</h4>
+                <p id="sim-species-sci" style="font-family:'DM Mono'; font-size:0.7rem; color:var(--primary); text-transform:uppercase; margin-bottom:12px;">Turdus rufiventris</p>
+                <p id="sim-species-desc" style="font-size:0.8rem; line-height:1.4; opacity:0.8;">A beautiful, repeating melodic song with rich harmonic layers. This bird is common in urban and forest edge habitats across South America.</p>
+              </div>
+              <div style="border-top:1px solid #e2e8f0; padding-top:10px; margin-top:10px;">
+                <span style="font-size:0.65rem; text-transform:uppercase; opacity:0.5; display:block; font-family:'DM Mono';">Frequency Range</span>
+                <strong id="sim-species-freq" style="font-size:0.85rem; font-family:'DM Mono'; color:var(--text-main);">1.8 kHz - 4.5 kHz</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="insight-tag" style="margin-top:2rem;">
+            <strong>Observation:</strong> Note how the frog call consists of discrete impulsive bursts, whereas the cicada is a constant high-frequency textured drone. Foundation models like Perch leverage these time-frequency characteristics to classify overlapping calls in the Pantanal soundscapes.
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // --- Spectrogram Hotspots ---
+    function activateHotspot(element) {
+      // Deactivate all hotspots
+      document.querySelectorAll('.hotspot').forEach(h => h.classList.remove('active'));
+      element.classList.add('active');
+      
+      // Update details box
+      const detailsBox = document.getElementById('spectrogramDetailsBox');
+      const title = element.getAttribute('data-title');
+      const desc = element.getAttribute('data-desc');
+      
+      document.getElementById('hotspotTitle').innerText = title;
+      document.getElementById('hotspotDesc').innerText = desc;
+      
+      detailsBox.classList.remove('active-details');
+      void detailsBox.offsetWidth; // Trigger reflow
+      detailsBox.classList.add('active-details');
+    }
+
+    // --- Event vs Background Texture Canvas ---
+    function drawComparisonCanvases() {
+      // Event Canvas
+      const evCanvas = document.getElementById('eventCanvas');
+      if (evCanvas) {
+        const evCtx = evCanvas.getContext('2d');
+        const ew = evCanvas.clientWidth;
+        const eh = evCanvas.clientHeight;
+        evCanvas.width = ew;
+        evCanvas.height = eh;
+        
+        evCtx.fillStyle = '#f8fafc';
+        evCtx.fillRect(0, 0, ew, eh);
+        
+        // Grid lines
+        evCtx.strokeStyle = 'rgba(0,0,0,0.02)';
+        evCtx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+          let y = (eh / 4) * i; evCtx.beginPath(); evCtx.moveTo(0, y); evCtx.lineTo(ew, y); evCtx.stroke();
+          let x = (ew / 4) * i; evCtx.beginPath(); evCtx.moveTo(x, 0); evCtx.lineTo(x, eh); evCtx.stroke();
+        }
+
+        // Draw bird whistles (clean parallel curves)
+        evCtx.lineWidth = 4;
+        evCtx.lineCap = 'round';
+        
+        // Whistle 1
+        evCtx.strokeStyle = '#15803d'; // Primary Green
+        evCtx.beginPath();
+        evCtx.moveTo(ew * 0.15, eh * 0.7);
+        evCtx.bezierCurveTo(ew * 0.25, eh * 0.4, ew * 0.35, eh * 0.4, ew * 0.45, eh * 0.7);
+        evCtx.stroke();
+
+        evCtx.strokeStyle = 'rgba(21, 128, 61, 0.4)'; // Harmonic
+        evCtx.beginPath();
+        evCtx.moveTo(ew * 0.15, eh * 0.5);
+        evCtx.bezierCurveTo(ew * 0.25, eh * 0.2, ew * 0.35, eh * 0.2, ew * 0.45, eh * 0.5);
+        evCtx.stroke();
+
+        // Whistle 2 (ascending sweep)
+        evCtx.strokeStyle = '#15803d';
+        evCtx.beginPath();
+        evCtx.moveTo(ew * 0.55, eh * 0.8);
+        evCtx.quadraticCurveTo(ew * 0.7, eh * 0.7, ew * 0.85, eh * 0.3);
+        evCtx.stroke();
+
+        evCtx.strokeStyle = 'rgba(21, 128, 61, 0.4)'; // Harmonic 2
+        evCtx.beginPath();
+        evCtx.moveTo(ew * 0.55, eh * 0.6);
+        evCtx.quadraticCurveTo(ew * 0.7, eh * 0.5, ew * 0.85, eh * 0.1);
+        evCtx.stroke();
+        
+        // Energy peaks (yellow hot spots)
+        evCtx.fillStyle = '#ea580c';
+        evCtx.beginPath(); evCtx.arc(ew * 0.3, eh * 0.53, 4, 0, Math.PI * 2); evCtx.fill();
+        evCtx.beginPath(); evCtx.arc(ew * 0.75, eh * 0.52, 4, 0, Math.PI * 2); evCtx.fill();
+      }
+
+      // Texture Canvas
+      const textureCanvas = document.getElementById('textureCanvas');
+      if (textureCanvas) {
+        const texCtx = textureCanvas.getContext('2d');
+        const tw = textureCanvas.clientWidth;
+        const th = textureCanvas.clientHeight;
+        textureCanvas.width = tw;
+        textureCanvas.height = th;
+        
+        texCtx.fillStyle = '#f8fafc';
+        texCtx.fillRect(0, 0, tw, th);
+        
+        // Grid lines
+        texCtx.strokeStyle = 'rgba(0,0,0,0.02)';
+        texCtx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+          let y = (th / 4) * i; texCtx.beginPath(); texCtx.moveTo(0, y); texCtx.lineTo(tw, y); texCtx.stroke();
+          let x = (tw / 4) * i; texCtx.beginPath(); texCtx.moveTo(x, 0); texCtx.lineTo(x, th); texCtx.stroke();
+        }
+
+        // 1. Noise floor speckles (weather texture)
+        texCtx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+        for (let i = 0; i < 800; i++) {
+          let rx = Math.random() * tw;
+          let ry = Math.random() * th;
+          let rSize = Math.random() * 2 + 1;
+          texCtx.fillRect(rx, ry, rSize, rSize);
+        }
+
+        // 2. Wind/Rain low frequency blob (bottom)
+        let windGrad = texCtx.createLinearGradient(0, th * 0.65, 0, th);
+        windGrad.addColorStop(0, 'rgba(148, 163, 184, 0)');
+        windGrad.addColorStop(1, 'rgba(148, 163, 184, 0.35)');
+        texCtx.fillStyle = windGrad;
+        texCtx.fillRect(0, th * 0.65, tw, th * 0.35);
+
+        // 3. Insect high-frequency continuous band (top)
+        texCtx.fillStyle = 'rgba(234, 88, 12, 0.08)';
+        texCtx.fillRect(0, 15, tw, 25);
+        
+        texCtx.strokeStyle = 'rgba(234, 88, 12, 0.25)';
+        texCtx.lineWidth = 1;
+        for (let y = 18; y < 38; y += 4) {
+          texCtx.beginPath();
+          texCtx.moveTo(0, y + (Math.random() - 0.5) * 2);
+          for (let x = 0; x < tw; x += 10) {
+            texCtx.lineTo(x, y + Math.sin(x / 5) * 1.5);
+          }
+          texCtx.stroke();
+        }
+      }
+    }
+
+    // --- Section 5: Frequency Chart (Chart.js) ---
+    function initFreqChart() {
+      const ctxFreq = document.getElementById('freqChart').getContext('2d');
+      
+      const gradAves = ctxFreq.createLinearGradient(0, 0, 0, 300);
+      gradAves.addColorStop(0, 'rgba(21, 128, 61, 0.22)');
+      gradAves.addColorStop(1, 'rgba(21, 128, 61, 0.01)');
+
+      const gradFrog = ctxFreq.createLinearGradient(0, 0, 0, 300);
+      gradFrog.addColorStop(0, 'rgba(13, 148, 136, 0.22)');
+      gradFrog.addColorStop(1, 'rgba(13, 148, 136, 0.01)');
+
+      const gradCicada = ctxFreq.createLinearGradient(0, 0, 0, 300);
+      gradCicada.addColorStop(0, 'rgba(234, 88, 12, 0.22)');
+      gradCicada.addColorStop(1, 'rgba(234, 88, 12, 0.01)');
+
+      const gradNoise = ctxFreq.createLinearGradient(0, 0, 0, 300);
+      gradNoise.addColorStop(0, 'rgba(148, 163, 184, 0.12)');
+      gradNoise.addColorStop(1, 'rgba(148, 163, 184, 0.01)');
+
+      new Chart(ctxFreq, {
+        type: 'line',
+        data: {
+          labels: ['0Hz', '1kHz', '2kHz', '4kHz', '6kHz', '8kHz', '10kHz', '12kHz', '14kHz', '16kHz'],
+          datasets: [
+            {
+              label: 'Aves (Birds)',
+              data: [1, 5, 52, 98, 85, 45, 12, 3, 1, 0],
+              borderColor: '#15803d',
+              backgroundColor: gradAves,
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2.5,
+              pointRadius: 0
+            },
+            {
+              label: 'Amphibia (Frogs)',
+              data: [12, 88, 68, 18, 4, 1, 0, 0, 0, 0],
+              borderColor: '#0d9488',
+              backgroundColor: gradFrog,
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 0
+            },
+            {
+              label: 'Insecta (Cicadas)',
+              data: [0, 1, 3, 12, 28, 82, 95, 78, 22, 4],
+              borderColor: '#ea580c',
+              backgroundColor: gradCicada,
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 0
+            },
+            {
+              label: 'Rain / Wind (Noise)',
+              data: [95, 55, 20, 8, 4, 2, 1, 0, 0, 0],
+              borderColor: '#94a3b8',
+              backgroundColor: gradNoise,
+              fill: true,
+              tension: 0.4,
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: { boxWidth: 12, font: { family: 'Outfit', size: 12, weight: '500' } }
+            }
+          },
+          scales: {
+            y: {
+              grid: { color: 'rgba(0,0,0,0.04)' },
+              ticks: { font: { family: 'Outfit', size: 11 } },
+              title: { display: true, text: 'Energy Level (dB)', font: { family: 'Outfit', size: 12, weight: '600' } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#475569', font: { family: 'DM Mono', size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    // --- Section 6: Mel Stepper ---
+    const stepData = {
+      1: {
+        title: "Step 1: Raw Audio Input",
+        math: "x(t) — 1D signal",
+        desc: "The continuous analog sound wave is digitized at a sampling rate of 32 kHz. This captures sound frequencies up to 16 kHz (Nyquist frequency) as a 1D sequence of amplitude samples over time."
+      },
+      2: {
+        title: "Step 2: Short-Time Fourier Transform (STFT)",
+        math: "X(t, f) = STFT{x(t)}",
+        desc: "Overlapping short audio windows (e.g., 512 samples) are converted into the frequency domain. This reveals how frequencies evolve over time, transforming the 1D signal into a 2D complex-valued grid."
+      },
+      3: {
+        title: "Step 3: Mel Filter Bank Integration",
+        math: "Mel(f) = 2595 * log10(1 + f/700)",
+        desc: "The linear frequency spectrum is filtered through a bank of triangular bandpass filters spaced along the logarithmic Mel scale. This focuses data resolution on frequencies where biological vocalizations carry the most information."
+      },
+      4: {
+        title: "Step 4: Logarithmic Energy Scaling",
+        math: "S_log = 10 * log10(S_mel + ε)",
+        desc: "The energy values are scaled logarithmically (converted to decibels). This matches human and animal auditory perception of loudness, which registers ratio differences rather than absolute energy gains."
+      },
+      5: {
+        title: "Step 5: Final Mel Spectrogram",
+        math: "Inputs to CNN Architecture",
+        desc: "The final product is a 2D grid image (commonly sized 128x128 or 256x256). Similar to a grayscale picture, this acts as the model's clean semantic input, containing distinct structures representing biological syllables."
+      }
+    };
+
+    function showStepDetails(stepNum) {
+      // Update active state on nodes
+      document.querySelectorAll('.step-node').forEach(node => {
+        const step = parseInt(node.getAttribute('data-step'));
+        if (step <= stepNum) {
+          node.classList.add('active');
+        } else {
+          node.classList.remove('active');
+        }
+      });
+
+      // Update lines
+      for (let i = 1; i <= 4; i++) {
+        const line = document.getElementById('stepLine' + i);
+        if (i < stepNum) {
+          line.classList.add('active');
+        } else {
+          line.classList.remove('active');
+        }
+      }
+
+      // Update info box
+      const detailsBox = document.getElementById('stepDetailsBox');
+      document.getElementById('stepTitle').innerText = stepData[stepNum].title;
+      document.getElementById('stepMath').innerText = stepData[stepNum].math;
+      document.getElementById('stepDescription').innerText = stepData[stepNum].desc;
+
+      detailsBox.classList.remove('active-step-details');
+      void detailsBox.offsetWidth;
+      detailsBox.classList.add('active-step-details');
+    }
+
+    // --- Section 8: Infographic Pipeline hover ---
+    const nodeDetails = {
+      1: {
+        title: "1. Environmental Audio Input",
+        desc: "Raw 32 kHz soundscape recordings from Passive Acoustic Monitoring (PAM) hardware deployed in the field. Contains a mixture of bird, insect, weather, and anthropogenic noises."
+      },
+      2: {
+        title: "2. Waveform Segments",
+        desc: "The continuous digital recording is sliced into overlapping 5-second frames, creating local inputs optimized for temporal feature tracking."
+      },
+      3: {
+        title: "3. Spectrogram Transformation",
+        desc: "Digital signal processing transforms 1D time-series into 2D log-mel spectrogram frames using Short-Time Fourier Transform and psychoacoustic Mel scaling."
+      },
+      4: {
+        title: "4. Perch Embedding Extraction",
+        desc: "The pre-trained Google Perch v2 model processes the 2D spectrogram as a semantic image, extracting a dense 1536-dimensional embedding vector."
+      },
+      5: {
+        title: "5. PCA Dimension Compression",
+        desc: "Principal Component Analysis compresses the 1536 features down to a compact 64-dimensional vector, conserving RAM and increasing inference speeds by 20x."
+      },
+      6: {
+        title: "6. ProtoSSM Sequence Modeling",
+        desc: "A custom State Space Model (SSM) processes sequence steps over time, capturing structural bird call rhythms and syllable pacing."
+      },
+      7: {
+        title: "7. Species Prediction Outputs",
+        desc: "Final linear layers compute sigmoid classification probabilities across 182 target bird species, highlighting positive detections above a custom threshold."
+      }
+    };
+
+    function showNodeDetails(nodeNum) {
+      document.querySelectorAll('.pipeline-step-node').forEach(node => {
+        node.classList.remove('active-node');
+      });
+      document.querySelector(`[data-node="${nodeNum}"]`).classList.add('active-node');
+
+      const infoBox = document.getElementById('pipelineNodeDetails');
+      document.getElementById('nodeTitle').innerText = nodeDetails[nodeNum].title;
+      document.getElementById('nodeDesc').innerText = nodeDetails[nodeNum].desc;
+
+      infoBox.classList.remove('active-panel');
+      void infoBox.offsetWidth;
+      infoBox.classList.add('active-panel');
+    }
+
+
+    // --- Spectrogram Simulator ---
+    const speciesData = {
+      thrush: {
+        name: "Rufous-bellied Thrush",
+        sci: "Turdus rufiventris",
+        desc: "A beautiful, repeating melodic song with rich harmonic layers. This bird is common in urban and forest edge habitats across South America.",
+        freq: "1.8 kHz - 4.5 kHz"
+      },
+      frog: {
+        name: "Lesser Snouted Tree Frog",
+        sci: "Scinax nasicus",
+        desc: "A series of rapid, low-pitched raspy pulses. Vocalizations peak in marshy sites after heavy rain during the Pantanal breeding season.",
+        freq: "0.8 kHz - 2.2 kHz"
+      },
+      banana: {
+        name: "Bananaquit",
+        sci: "Coereba flaveola",
+        desc: "High-pitched, rapid buzzy chirps that ascend quickly in frequency. A very active nectar-feeding species found throughout the neotropics.",
+        freq: "4.0 kHz - 8.5 kHz"
+      },
+      cicada: {
+        name: "Cicada Chorus",
+        sci: "Insecta (Family Cicadidae)",
+        desc: "Continuous, intensely loud high-frequency rhythmic buzzing. Forms a thick background soundscape texture that models must suppress.",
+        freq: "6.5 kHz - 11.0 kHz"
+      }
+    };
+
+    let activeSpecies = 'thrush';
+
+    function selectSimulatorTab(species) {
+      activeSpecies = species;
+      
+      // Update buttons
+      document.querySelectorAll('.sim-tab-btn').forEach(btn => btn.classList.remove('active-tab'));
+      document.getElementById('btn-' + species).classList.add('active-tab');
+      
+      // Update details
+      document.getElementById('sim-species-name').innerText = speciesData[species].name;
+      document.getElementById('sim-species-sci').innerText = speciesData[species].sci;
+      document.getElementById('sim-species-desc').innerText = speciesData[species].desc;
+      document.getElementById('sim-species-freq').innerText = speciesData[species].freq;
+      
+      // Draw static spectrogram
+      drawSpectrogram(species);
+    }
+
+    function drawSpectrogram(species) {
+      const canvas = document.getElementById('specCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+      
+      // Draw grid
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.04)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        let y = (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        let x = (w / 5) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      ctx.lineWidth = 3;
+      if (species === 'thrush') {
+        const colors = ['#15803d', '#16a34a', '#86efac'];
+        colors.forEach((col, idx) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = idx === 0 ? 3 : 1.5;
+          ctx.beginPath();
+          let offset = idx * 18;
+          for (let x = 20; x < w - 20; x++) {
+            let y = h/2 - 10 + Math.sin(x/25) * 15 + Math.cos(x/12) * 8 + offset;
+            if (x === 20) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+      } else if (species === 'frog') {
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.8)';
+        for (let x = 40; x < w - 40; x += 60) {
+          ctx.fillRect(x, h/2 - 10, 20, 45);
+          ctx.fillRect(x + 5, h/2 - 25, 10, 15);
+          ctx.fillRect(x - 3, h/2 + 40, 26, 6);
+        }
+      } else if (species === 'banana') {
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 2.5;
+        for (let startX = 30; startX < w - 50; startX += 70) {
+          ctx.beginPath();
+          ctx.moveTo(startX, h/3 * 2 + 10);
+          ctx.quadraticCurveTo(startX + 20, h/3 * 2 - 5, startX + 40, h/4);
+          ctx.stroke();
+          
+          // Harmonic
+          ctx.strokeStyle = 'rgba(234, 88, 12, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(startX, h/3 * 2 + 25);
+          ctx.quadraticCurveTo(startX + 20, h/3 * 2 + 10, startX + 40, h/4 + 15);
+          ctx.stroke();
+          ctx.strokeStyle = '#ea580c';
+        }
+      } else if (species === 'cicada') {
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.15)';
+        ctx.fillRect(0, 15, w, 40);
+        ctx.fillStyle = '#0d9488';
+        for (let x = 5; x < w - 5; x += 4) {
+          let rH = 15 + Math.sin(x/10)*5 + Math.random() * 15;
+          ctx.fillRect(x, 20 + Math.random() * 5, 2, rH);
+        }
+      }
+    }
+
+    // --- Onload Handlers ---
+    window.addEventListener('load', () => {
+      drawComparisonCanvases();
+      initFreqChart();
+      drawSpectrogram('thrush');
+      
+      // Activate the first hotspot by default
+      const defaultHotspot = document.querySelector('.hotspot');
+      if (defaultHotspot) activateHotspot(defaultHotspot);
+    });
+
+    // Resize handler for responsive canvases
+    window.addEventListener('resize', () => {
+      drawComparisonCanvases();
+    });
+  </script>
+
+  <!-- Navigation Active State Script -->
+  <script>
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    const links = document.querySelectorAll('.sidebar-link');
+    links.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === currentPage) {
+        link.classList.add('active');
+      }
+    });
+  </script>
+</body>
+</html>

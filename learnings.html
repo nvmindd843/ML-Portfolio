@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 8: Key Learnings — BirdCLEF 2026</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --primary: #15803d;
+      --primary-light: #dcfce7;
+      --secondary: #0d9488;
+      --secondary-light: #ccfbf1;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --text: #334155;
+      --text-main: #0f172a;
+      --card-bg: #f8fafc;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; line-height: 1.6; overflow-x: hidden; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+    /* Layout */
+    .report-layout { display: grid; grid-template-columns: 280px 1fr; gap: 3rem; }
+    .report-sidebar { position: sticky; top: 2rem; height: fit-content; }
+    .sidebar-title { font-family: 'DM Mono'; font-size: 0.75rem; color: var(--primary); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px; border-left: 3px solid var(--primary); padding-left: 10px; }
+    .sidebar-link { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; padding: 0.8rem 1rem; border-radius: 8px; transition: 0.3s; font-size: 0.9rem; opacity: 0.8; }
+    .sidebar-link:hover, .sidebar-link.active { background: var(--primary-light); opacity: 1; color: var(--primary); font-weight: 600; }
+
+    /* Main Content */
+    .report-content { display: flex; flex-direction: column; gap: 4rem; }
+    .content-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 24px; padding: 3.5rem; box-shadow: var(--shadow); }
+    
+    h2.main-title { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 2.5rem; color: var(--text-main); margin-bottom: 0.5rem; }
+    .subtitle { font-family: 'DM Mono'; font-size: 0.9rem; color: var(--primary); letter-spacing: 1px; margin-bottom: 3rem; display: block; text-transform: uppercase; font-weight: 600; }
+    
+    .section-header { font-family: 'DM Mono'; font-size: 0.85rem; color: var(--primary); text-transform: uppercase; letter-spacing: 3px; margin-bottom: 2rem; border-left: 3px solid var(--primary); padding-left: 15px; font-weight: 700; }
+
+    /* --- LEARNINGS GRID --- */
+    .learnings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 1.5rem; }
+    .learn-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.8rem; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+    .learn-card:hover { transform: translateY(-5px); border-color: var(--primary); box-shadow: var(--shadow-lg); }
+    .learn-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .learn-category { font-family: 'DM Mono'; font-size: 0.65rem; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+    .cat-fe { background: var(--primary-light); color: var(--primary); }
+    .cat-mod { background: var(--secondary-light); color: var(--secondary); }
+    .cat-prior { background: var(--accent-light); color: var(--accent); }
+    .cat-opt { background: #fee2e2; color: #b91c1c; }
+    
+    .learn-icon { font-size: 1.5rem; color: var(--primary); margin-bottom: 10px; }
+    .learn-card h4 { font-size: 1.1rem; color: var(--text-main); margin-bottom: 8px; font-weight: 700; }
+    .learn-card p { font-size: 0.85rem; opacity: 0.9; margin-bottom: 15px; line-height: 1.5; flex-grow: 1; }
+    
+    .learn-metric { font-family: 'DM Mono'; font-size: 0.75rem; background: var(--panel); border: 1px dashed var(--border); padding: 8px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; color: var(--primary); font-weight: 600; }
+    .learn-metric span { color: var(--text-main); font-weight: normal; font-size: 0.7rem; }
+
+    @media (max-width: 1000px) {
+      .report-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <div class="report-layout">
+      
+      <!-- SIDEBAR -->
+      <nav class="report-sidebar">
+        <div class="sidebar-title">Research Navigation</div>
+        <a href="index.html" class="sidebar-link"><i class="fa-solid fa-compass-drafting"></i> 1. Core Foundations</a>
+        <a href="chapter2.html" class="sidebar-link"><i class="fa-solid fa-microscope"></i> 2. Dataset & Features</a>
+        <a href="chapter3.html" class="sidebar-link"><i class="fa-solid fa-wave-square"></i> 3. Acoustic Embeddings</a>
+        <a href="chapter4.html" class="sidebar-link"><i class="fa-solid fa-sliders"></i> 4. Preprocessing & EDA</a>
+        <a href="chapter5.html" class="sidebar-link"><i class="fa-solid fa-network-wired"></i> 5. ML Architecture</a>
+        <a href="chapter6.html" class="sidebar-link"><i class="fa-solid fa-leaf"></i> 6. SDG & Assessment</a>
+        <a href="approach.html" class="sidebar-link"><i class="fa-solid fa-chart-line"></i> 7. Approach History</a>
+        <a href="learnings.html" class="sidebar-link active"><i class="fa-solid fa-lightbulb"></i> 8. Key Learnings</a>
+        <a href="team.html" class="sidebar-link"><i class="fa-solid fa-users"></i> Research Team</a>
+      </nav>
+ 
+      <section class="report-content">
+        
+        <div>
+          <h2 class="main-title">Key Learnings</h2>
+          <span class="subtitle">BirdCLEF 2026 Core Research Takeaways</span>
+        </div>
+
+        <article class="content-panel">
+          <div class="section-header">18. Project Key Learnings</div>
+          <p style="opacity:0.85; margin-bottom: 2rem;">
+            Over the course of the BirdCLEF 2026 challenge, our team encountered several core machine learning challenges, from dataset imbalance to strict execution speed limits. Below are the 10 key technical learnings and their impacts on our final system.
+          </p>
+          
+          <div class="learnings-grid">
+            
+            <!-- LEARNING 1 -->
+            <div class="learn-card">
+              <div class="learn-header">
+                <i class="fa-solid fa-rocket learn-icon"></i>
+                <span class="learn-category cat-fe">Feature Engineering</span>
+              </div>
+              <h4>Foundation Embeddings vs. CNNs</h4>
+              <p>Training convolutional networks from scratch on highly imbalanced acoustic sets is unstable. Utilizing pre-trained bioacoustic representations (Google Perch v2) yields robust transfer learning on unseen classes.</p>
+              <div class="learn-metric">
+                <span>Core Strategy</span>
+                <strong>Google Perch v2</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 2 -->
+            <div class="learn-card" style="border-top-color: var(--secondary);">
+              <div class="learn-header">
+                <i class="fa-solid fa-timeline learn-icon" style="color:var(--secondary)"></i>
+                <span class="learn-category cat-mod">Model Architecture</span>
+              </div>
+              <h4>Sequence Flow captures context</h4>
+              <p>Bird calls are not isolated points. Transitioning to a Mamba-style State Space Model (ProtoSSM) captured long-range sequence context, helping isolate target birds from continuous background noise.</p>
+              <div class="learn-metric">
+                <span>Model OOF AUC</span>
+                <strong style="color:var(--secondary)">0.9429 OOF</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 3 -->
+            <div class="learn-card" style="border-top-color: var(--accent);">
+              <div class="learn-header">
+                <i class="fa-solid fa-clock learn-icon" style="color:var(--accent)"></i>
+                <span class="learn-category cat-prior">Biological Priors</span>
+              </div>
+              <h4>Circular Time continuity</h4>
+              <p>Representing hour coordinates linearly breaks day-to-night continuity (e.g. 23:00 to 00:00). Circular projection preserves proximity, allowing accurate nocturnal filtering.</p>
+              <div class="learn-metric">
+                <span>Prior Features</span>
+                <strong style="color:var(--accent)">hour_sin / cos</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 4 -->
+            <div class="learn-card" style="border-top-color: #ef4444;">
+              <div class="learn-header">
+                <i class="fa-solid fa-compress learn-icon" style="color:#ef4444;"></i>
+                <span class="learn-category cat-fe">Feature Engineering</span>
+              </div>
+              <h4>PCA Dimensionality Compression</h4>
+              <p>1536-dimensional raw embeddings contain high collinear redundancy. Compressing to 64 dimensions via PCA speeds up training and inference while preserving spatial structure.</p>
+              <div class="learn-metric">
+                <span>Variance Retained</span>
+                <strong style="color:#ef4444;">81.47% (24x Ratio)</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 5 -->
+            <div class="learn-card">
+              <div class="learn-header">
+                <i class="fa-solid fa-crosshairs learn-icon"></i>
+                <span class="learn-category cat-mod">Model Architecture</span>
+              </div>
+              <h4>Species-Specific Specialist Probes</h4>
+              <p>Deploying independent specialist classifiers (MLP probes) for each species outperforms a single multi-class head. Ablations proved it as the most critical local component.</p>
+              <div class="learn-metric">
+                <span>Ablation Drop</span>
+                <strong style="color:#ef4444;">−0.100 AUC</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 6 -->
+            <div class="learn-card" style="border-top-color: var(--secondary);">
+              <div class="learn-header">
+                <i class="fa-solid fa-people-group learn-icon" style="color:var(--secondary)"></i>
+                <span class="learn-category cat-mod">Model Architecture</span>
+              </div>
+              <h4>Adaptive Ensemble Splits</h4>
+              <p>Only 203 of 234 species possess direct Perch mappings. Our ensembling weights adapt dynamically, shifting mapping-dependent species to ProtoSSM, and unmapped species to proxy classifiers (SED/BirdNET).</p>
+              <div class="learn-metric">
+                <span>Unmapped Split</span>
+                <strong style="color:var(--secondary)">40% SED / 40% BirdNET</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 7 -->
+            <div class="learn-card" style="border-top-color: var(--accent);">
+              <div class="learn-header">
+                <i class="fa-solid fa-ranking-star learn-icon" style="color:var(--accent)"></i>
+                <span class="learn-category cat-prior">Post-Processing</span>
+              </div>
+              <h4>Rank-Power score fusion</h4>
+              <p>Raw confidence probabilities scale differently across architectures, allowing overconfident models to dominate. Converting outputs to relative percentile ranks resolves scale variance.</p>
+              <div class="learn-metric">
+                <span>Fusion Method</span>
+                <strong style="color:var(--accent)">Percentile Ranking</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 8 -->
+            <div class="learn-card" style="border-top-color: #ef4444;">
+              <div class="learn-header">
+                <i class="fa-solid fa-dna learn-icon" style="color:#ef4444;"></i>
+                <span class="learn-category cat-prior">Post-Processing</span>
+              </div>
+              <h4>Taxonomic Sibling Smoothing</h4>
+              <p>Evolutionarily conserved structures dictate shared call morphology among related species. Smoothing probabilities across genus and class siblings recovers false negatives for rare sibling species.</p>
+              <div class="learn-metric">
+                <span>Genus Sibling Weight</span>
+                <strong style="color:#ef4444;">α = 0.15</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 9 -->
+            <div class="learn-card">
+              <div class="learn-header">
+                <i class="fa-solid fa-bolt learn-icon"></i>
+                <span class="learn-category cat-opt">Optimization</span>
+              </div>
+              <h4>ONNX compilation for Edge CPU</h4>
+              <p>Strict 90-minute execution limits on edge devices block heavy Python frameworks. Porting Perch and ProtoSSM to ONNX runtime yielded massive speedups, resolving timeouts.</p>
+              <div class="learn-metric">
+                <span>Execution Speed</span>
+                <strong>5x Speedup</strong>
+              </div>
+            </div>
+
+            <!-- LEARNING 10 -->
+            <div class="learn-card" style="border-top-color: var(--secondary);">
+              <div class="learn-header">
+                <i class="fa-solid fa-shield-halved learn-icon" style="color:var(--secondary)"></i>
+                <span class="learn-category cat-mod">Model Architecture</span>
+              </div>
+              <h4>Parallel Residual Error correction</h4>
+              <p>Rather than building more complex primary models, training a lightweight parallel ResidualSSM on out-of-fold prediction errors additively corrects systematic bias.</p>
+              <div class="learn-metric">
+                <span>Correction Weight</span>
+                <strong style="color:var(--secondary)">0.35 Correction</strong>
+              </div>
+            </div>
+
+          </div>
+        </article>
+
+        <!-- FUTURE PERSPECTIVES SECTION -->
+        <article class="content-panel">
+          <div class="section-header">Future Perspectives & Scalability</div>
+          <p style="opacity:0.85; margin-bottom: 2.5rem;">
+            As automated bioacoustic monitoring matures, the integration of edge computing, phylogenetic knowledge, and multi-modal sensing will define the next generation of ecological surveillance networks. Our research outlines three core pillars for scaling these models:
+          </p>
+          
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2.5rem;">
+            <!-- Column 1 -->
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; color: var(--primary);">
+                <i class="fa-solid fa-microchip" style="font-size: 1.25rem;"></i>
+                <h4 style="font-family: 'Outfit'; font-weight: 700; color: var(--text-main); font-size: 1.15rem;">Decentralized Edge Intelligence</h4>
+              </div>
+              <p style="font-size: 0.9rem; line-height: 1.6; opacity: 0.85; text-align: justify;">
+                Passive monitoring in deep wetland reserves like the Pantanal is constrained by power limits and the absence of internet. Future systems must shift away from cloud reliance. Compiling embeddings into ultra-compact, quantized ONNX/TFLite models allows deployment on solar-powered microcontrollers, running continuously in the field for months.
+              </p>
+            </div>
+
+            <!-- Column 2 -->
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; color: var(--secondary);">
+                <i class="fa-solid fa-tree-city" style="font-size: 1.25rem;"></i>
+                <h4 style="font-family: 'Outfit'; font-weight: 700; color: var(--text-main); font-size: 1.15rem;">Phylogenetic Generalization</h4>
+              </div>
+              <p style="font-size: 0.9rem; line-height: 1.6; opacity: 0.85; text-align: justify;">
+                The long-tail species problem is a fundamental bottleneck—many endangered birds have fewer than five cataloged vocal samples. By incorporating taxonomic hierarchies directly into model loss functions, we can transfer features from common, well-recorded species to their rare relatives, ensuring the model generalizes well across the entire phylogenetic tree.
+              </p>
+            </div>
+
+            <!-- Column 3 -->
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; color: var(--accent);">
+                <i class="fa-solid fa-network-wired" style="font-size: 1.25rem;"></i>
+                <h4 style="font-family: 'Outfit'; font-weight: 700; color: var(--text-main); font-size: 1.15rem;">Multi-Modal Eco-Sensing</h4>
+              </div>
+              <p style="font-size: 0.9rem; line-height: 1.6; opacity: 0.85; text-align: justify;">
+                Acoustic signals capture animal vocalizations, but environmental contexts are multi-modal. Fusing audio embeddings with satellite vegetation indexes (NDVI), local temperature profiles, and water levels allows models to predict seasonal migration waves and map ecological health shifts before species declines actually manifest.
+              </p>
+            </div>
+          </div>
+          
+          <div class="insight-tag" style="margin-top: 3rem;">
+            <strong>Core Takeaway:</strong> Scaling bioacoustics to global ecosystems depends on combining lightweight hardware compile chains with biological prior constraints, turning raw environmental soundscapes into an automated, real-time index of Earth's biodiversity.
+          </div>
+        </article>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Navigation Active State Script -->
+  <script>
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    const links = document.querySelectorAll('.sidebar-link');
+    links.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === currentPage) {
+        link.classList.add('active');
+      }
+    });
+  </script>
+</body>
+</html>

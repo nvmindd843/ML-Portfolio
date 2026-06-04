@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 2: Dataset & Features — BirdCLEF 2026</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=DM+Mono&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --primary: #15803d;
+      --primary-light: #dcfce7;
+      --secondary: #0d9488;
+      --secondary-light: #ccfbf1;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --text: #334155;
+      --text-main: #0f172a;
+      --card-bg: #f8fafc;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; line-height: 1.5; overflow-x: hidden; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+    /* Layout */
+    .report-layout { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; }
+    .report-sidebar { position: sticky; top: 2rem; height: fit-content; }
+    .sidebar-title { font-family: 'DM Mono'; font-size: 0.75rem; color: var(--primary); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px; border-left: 3px solid var(--primary); padding-left: 10px; }
+    .sidebar-link { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; padding: 0.8rem 1rem; border-radius: 8px; transition: 0.3s; font-size: 0.85rem; opacity: 0.8; }
+    .sidebar-link:hover, .sidebar-link.active { background: var(--primary-light); opacity: 1; color: var(--primary); font-weight: 600; }
+
+    /* Dashboard Grid */
+    .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .dash-box { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; box-shadow: var(--shadow); }
+    .dash-full { grid-column: 1 / -1; }
+
+    /* Section Titles */
+    .dash-title { font-family: 'DM Mono'; font-size: 0.8rem; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1.5rem; display: block; border-left: 3px solid var(--primary); padding-left: 15px; }
+
+    /* Insight Box */
+    .insight-box { background: var(--primary-light); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; padding: 1.2rem; margin-top: 1.5rem; font-size: 0.85rem; color: var(--primary); }
+
+    /* Tables */
+    .table-scroll { overflow-x: auto; background: var(--panel); border-radius: 15px; border: 1px solid var(--border); }
+    .data-table { width: 100%; border-collapse: collapse; font-family: 'DM Mono'; font-size: 0.8rem; min-width: 800px; }
+    .data-table th { padding: 12px 15px; text-align: left; color: var(--primary); border-bottom: 1px solid var(--border); background: var(--card-bg); font-family: 'Outfit'; font-weight: 600; }
+    .data-table td { padding: 12px 15px; border-bottom: 1px solid var(--border); color: var(--text); }
+    .data-table tr:hover { background: var(--primary-light); }
+
+    /* Scrollbar Styling */
+    .table-scroll::-webkit-scrollbar { height: 10px; }
+    .table-scroll::-webkit-scrollbar-track { background: var(--bg); }
+    .table-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+
+    @media (max-width: 1100px) {
+      .report-layout { grid-template-columns: 1fr; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Enhanced Statistics Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.8rem;
+      box-shadow: var(--shadow);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 140px;
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text);
+      opacity: 0.8;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all 0.3s ease;
+    }
+
+    .stat-value {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .stat-value-text {
+      font-size: 1.2rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+      line-height: 1.1;
+      margin-top: auto;
+    }
+
+    /* Colors and Accents */
+    .stat-primary::after { background: var(--primary); }
+    .stat-primary .stat-icon { background: var(--primary-light); color: var(--primary); }
+    .stat-primary:hover { border-color: var(--primary); }
+
+    .stat-secondary::after { background: var(--secondary); }
+    .stat-secondary .stat-icon { background: var(--secondary-light); color: var(--secondary); }
+    .stat-secondary:hover { border-color: var(--secondary); }
+
+    .stat-accent::after { background: #854d0e; }
+    .stat-accent .stat-icon { background: #fef9c3; color: #854d0e; }
+    .stat-accent:hover { border-color: #854d0e; }
+
+    .stat-info::after { background: #0284c7; }
+    .stat-info .stat-icon { background: #e0f2fe; color: #0284c7; }
+    .stat-info:hover { border-color: #0284c7; }
+
+    .stat-purple::after { background: #7c3aed; }
+    .stat-purple .stat-icon { background: #f3e8ff; color: #7c3aed; }
+    .stat-purple:hover { border-color: #7c3aed; }
+
+    .stat-goal::after { background: var(--accent); }
+    .stat-goal .stat-icon { background: var(--accent-light); color: var(--accent); }
+    .stat-goal:hover { border-color: var(--accent); }
+    .stat-goal .stat-value-text { color: var(--accent); }
+
+    /* Badge styling */
+    .group-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-family: 'Outfit', sans-serif;
+      letter-spacing: 0.5px;
+    }
+    
+    .badge-id { background: #e2e8f0; color: #475569; }
+    .badge-target { background: #ffedd5; color: #c2410c; }
+    .badge-species { background: #f3e8ff; color: #7c3aed; }
+    .badge-audio { background: #dbeafe; color: #1d4ed8; }
+    .badge-location { background: #dcfce7; color: #15803d; }
+    .badge-metadata { background: #e0f2fe; color: #0369a1; }
+    .badge-quality { background: #fef9c3; color: #a16207; }
+    .badge-source { background: #ffedd5; color: #9a3412; }
+    .badge-features { background: #e0e7ff; color: #4338ca; }
+    .badge-soundscape { background: #ccfbf1; color: #0f766e; }
+    .badge-output { background: #fce7f3; color: #be185d; }
+
+    @media (max-width: 900px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <div class="report-layout">
+      
+      <!-- SIDEBAR -->
+      <nav class="report-sidebar">
+        <div class="sidebar-title">Research Navigation</div>
+        <a href="index.html" class="sidebar-link"><i class="fa-solid fa-compass-drafting"></i> 1. Core Foundations</a>
+        <a href="chapter2.html" class="sidebar-link active"><i class="fa-solid fa-microscope"></i> 2. Dataset & Features</a>
+        <a href="chapter3.html" class="sidebar-link"><i class="fa-solid fa-wave-square"></i> 3. Acoustic Embeddings</a>
+        <a href="chapter4.html" class="sidebar-link"><i class="fa-solid fa-sliders"></i> 4. Preprocessing & EDA</a>
+        <a href="chapter5.html" class="sidebar-link"><i class="fa-solid fa-network-wired"></i> 5. ML Architecture</a>
+        <a href="chapter6.html" class="sidebar-link"><i class="fa-solid fa-leaf"></i> 6. SDG & Assessment</a>
+        <a href="approach.html" class="sidebar-link"><i class="fa-solid fa-chart-line"></i> 7. Approach History</a>
+        <a href="learnings.html" class="sidebar-link"><i class="fa-solid fa-lightbulb"></i> 8. Key Learnings</a>
+        <a href="team.html" class="sidebar-link"><i class="fa-solid fa-users"></i> Research Team</a>
+      </nav>
+
+      <section class="report-content">
+        <div class="dashboard-grid">
+
+          <!-- 1. DATASET OVERVIEW HERO & STATISTICS -->
+          <div class="dash-box dash-full" style="background: linear-gradient(135deg, #15803d 0%, #0d9488 100%); color: white; border: none; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 1.5rem; justify-content: center; padding: 3rem; border-radius: 24px;">
+            <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.05); border-radius: 50%;"></div>
+            <div style="position: absolute; bottom: -80px; left: -20px; width: 300px; height: 300px; background: rgba(255,255,255,0.03); border-radius: 50%;"></div>
+            <div>
+              <span style="background: rgba(255,255,255,0.15); color: #ffffff; font-family: 'DM Mono'; font-size: 0.7rem; font-weight: 600; padding: 6px 16px; border-radius: 30px; text-transform: uppercase; letter-spacing: 2px; border: 1px solid rgba(255,255,255,0.25);">DATASET PROFILE</span>
+              <h1 style="font-size: 3rem; font-weight: 800; margin-top: 1rem; line-height: 1.1; letter-spacing: -1px; text-shadow: 0 2px 4px rgba(0,0,0,0.1);">BirdCLEF 2026 Dataset</h1>
+              <p style="font-size: 1.1rem; opacity: 0.95; max-width: 800px; margin-top: 1rem; font-weight: 400; line-height: 1.6;">
+                The BirdCLEF 2026 challenge focuses on automated species identification from environmental soundscape recordings collected across the Pantanal wetlands, one of the world's most biodiverse ecosystems.
+              </p>
+            </div>
+          </div>
+
+          <!-- DATASET STATISTICS -->
+          <div class="dash-box dash-full" style="background: var(--bg); border-color: var(--border);">
+            <span class="dash-title">Dataset Statistics</span>
+            <div class="stats-grid">
+              <div class="stat-card stat-primary">
+                <div class="stat-header">
+                  <span class="stat-label">Audio Recordings</span>
+                  <div class="stat-icon"><i class="fa-solid fa-file-audio"></i></div>
+                </div>
+                <strong class="stat-value">35,549</strong>
+              </div>
+              
+              <div class="stat-card stat-secondary">
+                <div class="stat-header">
+                  <span class="stat-label">Target Species</span>
+                  <div class="stat-icon"><i class="fa-solid fa-feather-pointed"></i></div>
+                </div>
+                <strong class="stat-value">234</strong>
+              </div>
+
+              <div class="stat-card stat-accent">
+                <div class="stat-header">
+                  <span class="stat-label">Soundscapes</span>
+                  <div class="stat-icon"><i class="fa-solid fa-mountain-sun"></i></div>
+                </div>
+                <strong class="stat-value">59</strong>
+              </div>
+
+              <div class="stat-card stat-info">
+                <div class="stat-header">
+                  <span class="stat-label">Active Classes</span>
+                  <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+                </div>
+                <strong class="stat-value">71</strong>
+              </div>
+
+              <div class="stat-card stat-purple">
+                <div class="stat-header">
+                  <span class="stat-label">Taxonomic Groups</span>
+                  <div class="stat-icon"><i class="fa-solid fa-sitemap"></i></div>
+                </div>
+                <strong class="stat-value">5</strong>
+              </div>
+
+              <div class="stat-card stat-goal">
+                <div class="stat-header">
+                  <span class="stat-label">Competition Goal</span>
+                  <div class="stat-icon"><i class="fa-solid fa-bullseye"></i></div>
+                </div>
+                <strong class="stat-value-text">Species Detection</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. STUDY AREA: PANTANAL WETLANDS -->
+          <div class="dash-box dash-full">
+            <span class="dash-title">2. Study Area: Pantanal Wetlands</span>
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; margin-top: 1rem;">
+              <div>
+                <h3 style="font-size: 1.8rem; font-weight: 700; color: var(--text-main); margin-bottom: 1.5rem;">Why the Pantanal?</h3>
+                <p style="font-size: 0.95rem; opacity: 0.85; margin-bottom: 1.5rem; line-height: 1.6;">
+                  The Pantanal is a unique freshwater wetland hotspot supporting thousands of animal species. Monitoring this massive region requires automated acoustics to scale coverage where manual field surveys are impossible.
+                </p>
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 15px;">
+                  <li style="display: flex; align-items: flex-start; gap: 12px; font-size: 0.95rem; color: var(--text);">
+                    <i class="fa-solid fa-circle-check" style="color: var(--primary); margin-top: 4px;"></i>
+                    <div><strong>Largest tropical wetland in the world:</strong> Spanning massive seasonally flooded basins.</div>
+                  </li>
+                  <li style="display: flex; align-items: flex-start; gap: 12px; font-size: 0.95rem; color: var(--text);">
+                    <i class="fa-solid fa-circle-check" style="color: var(--primary); margin-top: 4px;"></i>
+                    <div><strong>Located in Brazil:</strong> Centered primarily in Mato Grosso and Mato Grosso do Sul.</div>
+                  </li>
+                  <li style="display: flex; align-items: flex-start; gap: 12px; font-size: 0.95rem; color: var(--text);">
+                    <i class="fa-solid fa-circle-check" style="color: var(--primary); margin-top: 4px;"></i>
+                    <div><strong>Biodiversity hotspot:</strong> Host to extremely dense and active biological communities.</div>
+                  </li>
+                  <li style="display: flex; align-items: flex-start; gap: 12px; font-size: 0.95rem; color: var(--text);">
+                    <i class="fa-solid fa-circle-check" style="color: var(--primary); margin-top: 4px;"></i>
+                    <div><strong>Habitat variation:</strong> Co-habitation space for birds, amphibians, insects, reptiles, and mammals.</div>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <img src="hyacinth_macaws_pantanal.png" alt="Hyacinth Macaws in the Pantanal Wetlands" style="width: 100%; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-lg);">
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. TAXONOMIC COMPOSITION -->
+          <div class="dash-box">
+            <span class="dash-title">3. Taxonomic Composition</span>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">What organisms are represented?</h4>
+            <span style="font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 1.5rem; display: block;">Distribution of target species across taxonomic classes.</span>
+            
+            <div style="height: 220px; position: relative;">
+              <canvas id="taxonomicChart"></canvas>
+            </div>
+            
+            <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text); border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1rem;">
+              The dataset contains recordings from multiple taxonomic groups, making the classification task more challenging than standard bird-only datasets.
+            </p>
+          </div>
+
+          <!-- 4. SPECIES COVERAGE -->
+          <div class="dash-box">
+            <span class="dash-title">4. Species Coverage</span>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">How many species are represented?</h4>
+            <span style="font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 1.5rem; display: block;">Label presence in training vs validation phases.</span>
+            
+            <div style="display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 1rem;">
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 12px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text); font-family: 'DM Mono';">Target Species</span>
+                  <strong style="display: block; font-size: 1.1rem; color: var(--text-main); margin-top: 2px;">Overall Species Under Study</strong>
+                </div>
+                <span style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">234</span>
+              </div>
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid var(--secondary); padding: 12px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text); font-family: 'DM Mono';">Active Classes</span>
+                  <strong style="display: block; font-size: 1.1rem; color: var(--text-main); margin-top: 2px;">Labelled in Training Windows</strong>
+                </div>
+                <span style="font-size: 1.8rem; font-weight: 800; color: var(--secondary);">71</span>
+              </div>
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent); padding: 12px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text); font-family: 'DM Mono';">Unseen Classes</span>
+                  <strong style="display: block; font-size: 1.1rem; color: var(--text-main); margin-top: 2px;">Zero Direct Training Labels</strong>
+                </div>
+                <span style="font-size: 1.8rem; font-weight: 800; color: var(--accent);">163</span>
+              </div>
+            </div>
+            
+            <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text); border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1rem;">
+              Only a subset of species appears in labelled training windows, creating a significant generalization challenge.
+            </p>
+          </div>
+
+          <!-- 5. METADATA FEATURES -->
+          <div class="dash-box dash-full">
+            <span class="dash-title">5. Metadata Features</span>
+            <h3 style="font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">Dataset Description</h3>
+            <span style="font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 1.5rem; display: block;">Full column reference schema for the BirdCLEF 2026 challenge data.</span>
+            
+            <div class="table-scroll" style="margin-bottom: 2rem;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 140px;">Group</th>
+                    <th style="width: 200px;">Column Name</th>
+                    <th>What It Means</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="group-badge badge-id"><i class="fa-solid fa-key"></i> ID</span></td>
+                    <td><code>filename</code></td>
+                    <td>Unique audio recording identifier</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-target"><i class="fa-solid fa-bullseye"></i> Target</span></td>
+                    <td><code>primary_label</code></td>
+                    <td>Main species present in the recording (species code)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-target"><i class="fa-solid fa-bullseye"></i> Target</span></td>
+                    <td><code>secondary_labels</code></td>
+                    <td>Additional species present in the recording (multiple codes separated by ;)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-species"><i class="fa-solid fa-dna"></i> Species</span></td>
+                    <td><code>taxonomy_class</code></td>
+                    <td>Animal class (Bird, Mammal, Amphibian, Reptile, Insect)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-audio"><i class="fa-solid fa-wave-square"></i> Audio</span></td>
+                    <td><code>duration</code></td>
+                    <td>Length of audio recording in seconds</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-audio"><i class="fa-solid fa-sliders"></i> Audio</span></td>
+                    <td><code>sample_rate</code></td>
+                    <td>Audio sampling frequency (32 kHz)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-location"><i class="fa-solid fa-earth-americas"></i> Location</span></td>
+                    <td><code>latitude</code></td>
+                    <td>Latitude of recording location (decimal degrees)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-location"><i class="fa-solid fa-earth-americas"></i> Location</span></td>
+                    <td><code>longitude</code></td>
+                    <td>Longitude of recording location (decimal degrees)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-metadata"><i class="fa-solid fa-circle-info"></i> Metadata</span></td>
+                    <td><code>author</code></td>
+                    <td>Contributor who uploaded the recording</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-quality"><i class="fa-solid fa-star"></i> Quality</span></td>
+                    <td><code>rating</code></td>
+                    <td>Recording quality score (1 = low quality, 5 = high quality; 0 = unrated)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-source"><i class="fa-solid fa-folder-open"></i> Source</span></td>
+                    <td><code>collection</code></td>
+                    <td>Source platform of the recording (XC = Xeno-Canto, iNat = iNaturalist)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-features"><i class="fa-solid fa-chart-line"></i> Features</span></td>
+                    <td><code>spectrogram</code></td>
+                    <td>Spectrogram representation (frequency vs. time, intensity)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-features"><i class="fa-solid fa-chart-line"></i> Features</span></td>
+                    <td><code>MFCCs</code></td>
+                    <td>Mel-Frequency Cepstral Coefficients (acoustic features)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-features"><i class="fa-solid fa-chart-line"></i> Features</span></td>
+                    <td><code>mel_spectrogram</code></td>
+                    <td>Mel-scale spectrogram used as model input</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-soundscape"><i class="fa-solid fa-cloud-showers-water"></i> Soundscape</span></td>
+                    <td><code>train_soundscapes</code></td>
+                    <td>1-minute environmental recordings with/without expert annotations (training)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-soundscape"><i class="fa-solid fa-cloud-showers-water"></i> Soundscape</span></td>
+                    <td><code>test_soundscapes</code></td>
+                    <td>1-minute hidden evaluation recordings (test set)</td>
+                  </tr>
+                  <tr>
+                    <td><span class="group-badge badge-output"><i class="fa-solid fa-chart-pie"></i> Output</span></td>
+                    <td><code>species_probability</code></td>
+                    <td>Predicted probability of presence for each of the 234 species in a segment</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- SAMPLE DATA TABLE -->
+            <h3 style="font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin-top: 2rem; margin-bottom: 0.5rem;">Sample Data</h3>
+            <span style="font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 1.5rem; display: block;">An interactive snapshot of the raw recording database metadata.</span>
+            
+            <div class="table-scroll" style="margin-bottom: 1.5rem;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>primary_label</th>
+                    <th>secondary_labels</th>
+                    <th>type</th>
+                    <th>latitude</th>
+                    <th>longitude</th>
+                    <th>scientific_name</th>
+                    <th>common_name</th>
+                    <th>class_name</th>
+                    <th>inat_taxon_id</th>
+                    <th>author</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>rubthr1</code></td>
+                    <td><code>[]</code></td>
+                    <td><code>[]</code></td>
+                    <td>-28.4737</td>
+                    <td>-48.9173</td>
+                    <td style="font-style: italic;">Turdus rufiventris</td>
+                    <td>Rufous-bellied Thrush</td>
+                    <td>Aves</td>
+                    <td>24279</td>
+                    <td>JAYRSON ARAUJO</td>
+                  </tr>
+                  <tr>
+                    <td><code>scinas1</code></td>
+                    <td><code>[]</code></td>
+                    <td><code>[]</code></td>
+                    <td>-28.0170</td>
+                    <td>-58.0381</td>
+                    <td style="font-style: italic;">Scinax nasicus</td>
+                    <td>Lesser Snouted Tree Frog</td>
+                    <td>Amphibia</td>
+                    <td>24279</td>
+                    <td>Michelle Delaloye</td>
+                  </tr>
+                  <tr>
+                    <td><code>pitani</code></td>
+                    <td><code>[]</code></td>
+                    <td><code>['call']</code></td>
+                    <td>-18.2341</td>
+                    <td>-56.8123</td>
+                    <td style="font-style: italic;">Pitangus sulphuratus</td>
+                    <td>Great Kiskadee</td>
+                    <td>Aves</td>
+                    <td>12198</td>
+                    <td>RAMOS, M. A.</td>
+                  </tr>
+                  <tr>
+                    <td><code>hyaluv</code></td>
+                    <td><code>[]</code></td>
+                    <td><code>['advertisement']</code></td>
+                    <td>-19.1023</td>
+                    <td>-57.4561</td>
+                    <td style="font-style: italic;">Hypsiboas alboniger</td>
+                    <td>White-spotted Treefrog</td>
+                    <td>Amphibia</td>
+                    <td>35520</td>
+                    <td>Carlos de Sousa</td>
+                  </tr>
+                  <tr>
+                    <td><code>rubthr1</code></td>
+                    <td><code>['grekis']</code></td>
+                    <td><code>['song']</code></td>
+                    <td>-28.5122</td>
+                    <td>-48.8890</td>
+                    <td style="font-style: italic;">Turdus rufiventris</td>
+                    <td>Rufous-bellied Thrush</td>
+                    <td>Aves</td>
+                    <td>24279</td>
+                    <td>Michelle Delaloye</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="insight-box">
+              <strong>Why Metadata Matters:</strong> Location coordinates and recording quality provide vital context to help separate biological signals from complex soundscapes.
+            </div>
+          </div>
+
+          <!-- 6. GEOGRAPHIC COVERAGE -->
+          <div class="dash-box">
+            <span class="dash-title">6. Geographic Coverage</span>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">Where were recordings collected?</h4>
+            <span style="font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 1.5rem; display: block;">Recorder density coordinates map across Pantanal regions.</span>
+            
+            <div style="height: 220px; position: relative;">
+              <canvas id="geographicChart"></canvas>
+            </div>
+            
+            <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text); border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1rem;">
+              Recordings were collected across multiple ecological regions of the Pantanal, increasing environmental diversity and improving model generalization.
+            </p>
+          </div>
+
+          <!-- 7. RECORDING QUALITY ANALYSIS -->
+          <div class="dash-box">
+            <span class="dash-title">7. Recording Quality Analysis</span>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">How reliable are the recordings?</h4>
+            <span style="font-size: 0.85rem; color: var(--text); opacity: 0.7; margin-bottom: 1.5rem; display: block;">Distribution of audio files across standard quality ratings.</span>
+            
+            <div style="height: 220px; position: relative;">
+              <canvas id="qualityChart"></canvas>
+            </div>
+            
+            <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text); border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1rem;">
+              Most recordings are concentrated in moderate-to-high quality ranges, providing strong acoustic signals for feature extraction.
+            </p>
+          </div>
+
+          <!-- 8. DATASET CHALLENGES -->
+          <div class="dash-box dash-full">
+            <span class="dash-title">8. Dataset Challenges</span>
+            <h3 style="font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin-bottom: 2rem; text-align: center;">Key Challenges</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+              
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: var(--shadow);">
+                <i class="fa-solid fa-scale-unbalanced" style="font-size: 1.8rem; color: var(--accent); margin-bottom: 12px;"></i>
+                <h4 style="font-size: 1rem; color: var(--text-main); font-weight: 700; margin-bottom: 8px;">Class Imbalance</h4>
+                <div style="font-size: 1.2rem; color: var(--text); margin: 4px 0; opacity: 0.5;">↓</div>
+                <p style="font-size: 0.85rem; color: var(--text); font-weight: 600;">Rare Species</p>
+              </div>
+
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: var(--shadow);">
+                <i class="fa-solid fa-diagram-predecessor" style="font-size: 1.8rem; color: var(--accent); margin-bottom: 12px;"></i>
+                <h4 style="font-size: 1rem; color: var(--text-main); font-weight: 700; margin-bottom: 8px;">Acoustic Similarity</h4>
+                <div style="font-size: 1.2rem; color: var(--text); margin: 4px 0; opacity: 0.5;">↓</div>
+                <p style="font-size: 0.85rem; color: var(--text); font-weight: 600;">Confusing Calls</p>
+              </div>
+
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: var(--shadow);">
+                <i class="fa-solid fa-cloud-showers-water" style="font-size: 1.8rem; color: var(--accent); margin-bottom: 12px;"></i>
+                <h4 style="font-size: 1rem; color: var(--text-main); font-weight: 700; margin-bottom: 8px;">Environmental Noise</h4>
+                <div style="font-size: 1.2rem; color: var(--text); margin: 4px 0; opacity: 0.5;">↓</div>
+                <p style="font-size: 0.85rem; color: var(--text); font-weight: 600;">Complex Soundscapes</p>
+              </div>
+
+              <div style="background: var(--card-bg); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: var(--shadow);">
+                <i class="fa-solid fa-mountain-sun" style="font-size: 1.8rem; color: var(--accent); margin-bottom: 12px;"></i>
+                <h4 style="font-size: 1rem; color: var(--text-main); font-weight: 700; margin-bottom: 8px;">Geographic Diversity</h4>
+                <div style="font-size: 1.2rem; color: var(--text); margin: 4px 0; opacity: 0.5;">↓</div>
+                <p style="font-size: 0.85rem; color: var(--text); font-weight: 600;">Habitat Variation</p>
+              </div>
+
+            </div>
+
+            <div class="insight-box" style="margin-top: 2rem; background: var(--accent-light); border-left-color: var(--accent); color: var(--accent); text-align: center; font-size: 0.95rem;">
+              <strong>Summary:</strong> The BirdCLEF dataset combines biodiversity, environmental complexity, and severe class imbalance, making it a realistic and challenging benchmark for bioacoustic machine learning systems.
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const primaryGreen = '#15803d';
+    const secondaryTeal = '#0d9488';
+    const accentOrange = '#ea580c';
+    const textGray = '#475569';
+    const borderGray = '#e2e8f0';
+
+    // 3. Taxonomic Chart Config
+    const taxCtx = document.getElementById('taxonomicChart').getContext('2d');
+    new Chart(taxCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Birds (Aves)', 'Amphibians', 'Insects', 'Mammals', 'Reptiles'],
+        datasets: [{
+          label: 'Species Count',
+          data: [162, 35, 28, 8, 2],
+          backgroundColor: [primaryGreen, secondaryTeal, accentOrange, '#8b5cf6', '#64748b'],
+          borderRadius: 6,
+          barThickness: 20
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'Outfit' } } },
+          y: { grid: { display: false }, ticks: { font: { family: 'Outfit', weight: 'bold' } } }
+        }
+      }
+    });
+
+    // 6. Geographic Coverage Chart Config
+    const geoCtx = document.getElementById('geographicChart').getContext('2d');
+    new Chart(geoCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Grasslands',
+            data: [
+              {x: -56.8, y: -18.2}, {x: -57.1, y: -18.4}, {x: -56.5, y: -18.0}, {x: -56.9, y: -18.1}
+            ],
+            backgroundColor: '#854d0e',
+            pointRadius: 7
+          },
+          {
+            label: 'Marshes & Wetlands',
+            data: [
+              {x: -57.4, y: -19.1}, {x: -57.7, y: -19.3}, {x: -57.2, y: -18.8}, {x: -57.5, y: -19.0}
+            ],
+            backgroundColor: secondaryTeal,
+            pointRadius: 7
+          },
+          {
+            label: 'Forest Canopy',
+            data: [
+              {x: -55.8, y: -17.5}, {x: -56.1, y: -17.8}, {x: -55.5, y: -17.3}, {x: -55.9, y: -17.6}
+            ],
+            backgroundColor: primaryGreen,
+            pointRadius: 7
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { font: { family: 'Outfit', size: 10 } } }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'Latitude', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          },
+          x: {
+            title: { display: true, text: 'Longitude', font: { family: 'Outfit' } },
+            grid: { color: borderGray },
+            ticks: { color: textGray }
+          }
+        }
+      }
+    });
+
+    // 7. Quality Chart Config
+    const qualCtx = document.getElementById('qualityChart').getContext('2d');
+    new Chart(qualCtx, {
+      type: 'bar',
+      data: {
+        labels: ['0.0 - 1.0', '1.5 - 2.0', '2.5 - 3.0', '3.5 - 4.0', '4.5 - 5.0'],
+        datasets: [{
+          label: 'Audio Files Count',
+          data: [1200, 3100, 7800, 16500, 6949],
+          backgroundColor: secondaryTeal,
+          borderRadius: 6,
+          barThickness: 24
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            grid: { color: borderGray },
+            ticks: { color: textGray, font: { family: 'Outfit' } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: textGray, font: { family: 'Outfit' } }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+<script>
+  // Get the current page filename
+  const currentPage = window.location.pathname.split("/").pop() || "index.html";
+  
+  // Find all sidebar links
+  const links = document.querySelectorAll('.sidebar-link');
+  
+  links.forEach(link => {
+    // Remove any existing active classes
+    link.classList.remove('active');
+    
+    // If the link's href matches the current page, add 'active'
+    if (link.getAttribute('href') === currentPage) {
+      link.classList.add('active');
+    }
+  });
+</script>
